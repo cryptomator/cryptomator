@@ -5,6 +5,27 @@
 	<artifactId>cryptomator</artifactId>
 	<version>1.20.0-SNAPSHOT</version>
 	<name>Cryptomator Desktop App</name>
+	<description>Multi-platform transparent client-side encryption of your files in the cloud</description>
+	<url>https://cryptomator.org</url>
+
+	<licenses>
+		<license>
+			<name>GPL-3.0-or-later</name>
+			<url>https://www.gnu.org/licenses/gpl-3.0.html</url>
+			<distribution>repo</distribution>
+		</license>
+	</licenses>
+
+	<scm>
+		<connection>scm:git:git@github.com:cryptomator/cryptomator.git</connection>
+		<developerConnection>scm:git:git@github.com:cryptomator/cryptomator.git</developerConnection>
+		<url>https://github.com/cryptomator/cryptomator</url>
+	</scm>
+
+	<issueManagement>
+		<system>GitHub Issues</system>
+		<url>https://github.com/cryptomator/cryptomator/issues</url>
+	</issueManagement>
 
 	<organization>
 		<name>cryptomator.org</name>
