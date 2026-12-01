@@ -47,6 +47,7 @@ cleanup:
   - /include
   - /lib/pkgconfig
 modules:
+  # shared-modules is a git submodule. Those are pinned externally, e.g. SHARED_MODULES_COMMIT variable in https://github.com/cryptomator/cryptomator/blob/develop/.github/workflows/linux-flatpak.yml
   - shared-modules/libayatana-appindicator/libayatana-appindicator-gtk3.json
   - name: libfuse
     buildsystem: meson
