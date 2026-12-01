@@ -27,6 +27,10 @@ on:
 permissions:
   contents: read
 
+env:
+  # Commit of https://github.com/flathub/shared-modules used by the manifest
+  SHARED_MODULES_COMMIT: c91a81101cf9bcf9fc8132e8c3ebed741ad8bae6
+
 jobs:
   get-version:
     uses: ./.github/workflows/get-version.yml
@@ -58,6 +62,11 @@ jobs:
           persist-credentials: false
           repository: flathub/org.cryptomator.Cryptomator
           submodules: true
+      - name: Update shared-modules submodule
+        working-directory: shared-modules
+        run: |
+          git fetch --depth=1 origin "${SHARED_MODULES_COMMIT}"
+          git checkout --detach FETCH_HEAD
       - name: Checkout build script
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -188,9 +197,14 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           repository: flathub/org.cryptomator.Cryptomator
-          submodules: true #TODO: Update submodule!
+          submodules: true
           token: ${{ secrets.CRYPTOBOT_PR_TOKEN }}
           persist-credentials: true # needed for git push below
+      - name: Update shared-modules submodule
+        working-directory: shared-modules
+        run: |
+          git fetch --depth=1 origin "${SHARED_MODULES_COMMIT}"
+          git checkout --detach FETCH_HEAD
       - name: Checkout release branch
         run: |
           git checkout -b "release/${SEMVER_STR}"
@@ -253,7 +267,7 @@ jobs:
           git config user.name "cryptobot"
           git config user.email "cryptobot@users.noreply.github.com"
           git config push.autoSetupRemote true
-          git stage org.cryptomator.Cryptomator.yaml maven-dependencies.yaml javafx-maven-dependencies-aarch64.yaml javafx-maven-dependencies-x86_64.yaml
+          git stage org.cryptomator.Cryptomator.yaml maven-dependencies.yaml javafx-maven-dependencies-aarch64.yaml javafx-maven-dependencies-x86_64.yaml shared-modules
           git commit -m "Prepare release ${SEMVER_STR}"
           git push
         env:
