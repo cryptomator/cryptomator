@@ -47,6 +47,7 @@ cleanup:
   - /include
   - /lib/pkgconfig
 modules:
+  # shared-modules is a git submodule. Those are pinned externally, e.g. SHARED_MODULES_COMMIT variable in https://github.com/cryptomator/cryptomator/blob/develop/.github/workflows/linux-flatpak.yml
   - shared-modules/libayatana-appindicator/libayatana-appindicator-gtk3.json
   - name: libfuse
     buildsystem: meson
@@ -61,11 +62,6 @@ modules:
       - type: archive
         url: https://github.com/libfuse/libfuse/releases/download/fuse-3.16.2/fuse-3.16.2.tar.gz
         sha256: f797055d9296b275e981f5f62d4e32e089614fc253d1ef2985851025b8a0ce87
-        x-checker-data:
-          type: anitya
-          project-id: 861
-          url-template: https://github.com/libfuse/libfuse/releases/download/fuse-$version/fuse-$version.tar.gz
-          versions: {<: '3.17.0'}
   - name: host-command-wrapper
     buildsystem: simple
     build-commands:
@@ -177,9 +173,3 @@ modules:
         dest-filename: maven.tar.gz
         url: https://repo1.maven.org/maven2/org/apache/maven/apache-maven/3.9.13/apache-maven-3.9.13-bin.tar.gz
         sha512: d9ccd44ba2991586e359c29eb86780ae8ff4ec1b88b0b8af3af074803472690cf2017782a9c4401343c62cbcd056231db9612e1e551cbd9747c21746d732c015
-        x-checker-data:
-          type: anitya
-          project-id: 1894
-          stable-only: true
-          url-template: https://repo1.maven.org/maven2/org/apache/maven/apache-maven/$version/apache-maven-$version-bin.tar.gz
-          versions: {<: '4.0'}
