@@ -80,7 +80,8 @@ env:
   OPENJFX_JMODS_AMD64_HASH: '41c0361e1183852a3693c5d505ed4aa914bb4190e0adc51ae4db28812a48d2ae'
   WINFSP_MSI: 'https://github.com/winfsp/winfsp/releases/download/v2.2/winfsp-2.2.26323.msi'
   WINFSP_MSI_HASH: '36ce01f9eedbbe6842b7fb4bedc79d7d4f71983e8aceb6877b46a07b331c7e19'
-  WINFSP_UNINSTALLER: 'https://github.com/cryptomator/winfsp-uninstaller/releases/latest/download/winfsp-uninstaller.exe'
+  WINFSP_UNINSTALLER: 'https://github.com/cryptomator/winfsp-uninstaller/releases/download/1.0.0/winfsp-uninstaller.exe'
+  WINFSP_UNINSTALLER_HASH: '34464ff2ffa4e609cbf12f4491ac7e2de4a1faf8b028db1745c9d0fb17976bc9'
   WIX_VERSION: '6.0.2'
   UPDATE_HELPER_VERSION: '0.2.0'
 
@@ -462,7 +463,13 @@ jobs:
         shell: pwsh
       - name: Download Legacy-WinFsp uninstaller
         run: |
-          curl --silent --fail-with-body --proto "=https" -L ${{ env.WINFSP_UNINSTALLER }} --output dist/win/bundle/resources/winfsp-uninstaller.exe
+          curl --silent --fail-with-body --proto "=https" -L "$env:WINFSP_UNINSTALLER" --output $env:WINFSP_UNINSTALLER_PATH
+          $computedHash = (Get-FileHash -Path "$env:WINFSP_UNINSTALLER_PATH" -Algorithm SHA256).Hash.ToLower()
+          if ($computedHash -ne "$env:WINFSP_UNINSTALLER_HASH") {
+            throw "Checksum mismatch for ${env:WINFSP_UNINSTALLER_PATH} (expected ${env:WINFSP_UNINSTALLER_HASH}, got $computedHash)."
+          }
+        env:
+          WINFSP_UNINSTALLER_PATH: 'dist/win/bundle/resources/winfsp-uninstaller.exe'
         shell: pwsh
       - name: Create Wix Burn bundle
         working-directory: dist/win
