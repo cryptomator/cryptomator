@@ -6,6 +6,7 @@ import org.slf4j.LoggerFactory;
 import java.io.IOException;
 import java.nio.file.Path;
 import java.nio.file.Files;
+import java.nio.file.LinkOption;
 import java.nio.file.StandardCopyOption;
 import java.nio.file.attribute.FileTime;
 import java.util.stream.Stream;
@@ -23,6 +24,8 @@ public final class BackupRestorer {
 
 		try (Stream<Path> files = Files.list(vaultPath)) {
 			files.filter(file -> isFileMatchingPattern(file.getFileName().toString(), filePrefix))
+					// a backup is always a regular file. A symlink could point to any file outside the vault.
+					.filter(file -> Files.isRegularFile(file, LinkOption.NOFOLLOW_LINKS))
 					.max((f1, f2) -> {
 						try {
 							FileTime time1 = Files.getLastModifiedTime(f1);
@@ -44,7 +47,7 @@ public final class BackupRestorer {
 
 	private static void copyBackupFile(Path backupFile, Path configPath) {
 		try {
-			Files.copy(backupFile, configPath, StandardCopyOption.REPLACE_EXISTING);
+			Files.copy(backupFile, configPath, StandardCopyOption.REPLACE_EXISTING, LinkOption.NOFOLLOW_LINKS);
 			LOG.debug("Backup restored - file: '{}'  path: '{}'", backupFile, configPath);
 		} catch (IOException e) {
 			LOG.warn("Unable to copy backup file from '{}' to '{}'", backupFile, configPath, e);
