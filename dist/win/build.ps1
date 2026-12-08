@@ -153,10 +153,6 @@ Invoke-CommandWithExitCheck -Command `
     "--compress", "zip-0" #do not compress and use msi compression
     )
 
-### remove distrusted CA certificates from runtime
-Invoke-CommandWithExitCheck -Command `
-    "$Env:JAVA_HOME\bin\java" -Arguments @("$buildDir\..\common\RemoveDistrustedCaCerts.java", "runtime\lib\security\cacerts")
-
 ### add missing UTF-8.zh fontconfig sequences so the AWT tray menu can render Chinese (#1474)
 Invoke-CommandWithExitCheck -Command `
     "$Env:JAVA_HOME\bin\java" -Arguments @("$buildDir\AddChineseFontConfigSequences.java", "runtime")

@@ -85,7 +85,7 @@ on:
 
 env:
   JAVA_DIST: 'zulu' # Temurin provides no macOS x64 builds for JDK 27
-  JAVA_VERSION: '27.0.1'
+  JAVA_VERSION: '27.0.1+1.4'
   VERSION_NUM: ${{ inputs.semVerNum || '99.99.99'}}
   REVISION_NUM: ${{ inputs.revisionNum || '0' }}
   VERSION_SUFFIX: ${{ inputs.semVerSuffix || ''}}
@@ -188,8 +188,6 @@ jobs:
           --compress zip-0
         env:
           JMOD_PATHS: ${{ steps.jep-493-check.outputs.jmod_paths }}
-      - name: Remove distrusted CA certificates from runtime
-        run: ${JAVA_HOME}/bin/java dist/common/RemoveDistrustedCaCerts.java runtime/lib/security/cacerts
       - name: Run jpackage
         run: >
           ${JAVA_HOME}/bin/jpackage

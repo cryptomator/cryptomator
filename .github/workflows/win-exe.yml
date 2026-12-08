@@ -104,7 +104,7 @@ jobs:
           - arch: x64
             os: windows-latest
             java-dist: 'temurin'
-            java-version: '27.0.1+0'
+            java-version: '27.0.1+1.4'
             java-package: 'jdk'
             update-helper-hash: '4fb5dcf649e25b221b4a55d59a84be216e6cda84a3afa1d0f11c592ae788c664'
     steps:
@@ -182,8 +182,6 @@ jobs:
           --compress zip-0
         env:
           JMOD_PATHS: ${{ steps.jep-493-check.outputs.jmod_paths }}
-      - name: Remove distrusted CA certificates from runtime
-        run: ${JAVA_HOME}/bin/java dist/common/RemoveDistrustedCaCerts.java runtime/lib/security/cacerts
       - name: Add missing UTF-8.zh font sequences to runtime
         run: ${JAVA_HOME}/bin/java dist/win/AddChineseFontConfigSequences.java runtime
       - name: Run jpackage
@@ -404,7 +402,7 @@ jobs:
             os: windows-latest
             executable-suffix: x64
             java-dist: 'temurin'
-            java-version: '27.0.1+0'
+            java-version: '27.0.1+1.4'
             java-package: 'jdk'
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1

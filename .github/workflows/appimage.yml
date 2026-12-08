@@ -55,7 +55,6 @@ on:
       - '.github/workflows/appimage.yml'
       - 'dist/linux/appimage/**'
       - 'dist/linux/common/**'
-      - 'dist/common/**'
       - 'dist/linux/resources/**'
 
 permissions:
@@ -63,7 +62,7 @@ permissions:
 
 env:
   JAVA_DIST: 'temurin'
-  JAVA_VERSION: '27.0.1+0'
+  JAVA_VERSION: '27.0.1+1.4'
   VERSION_NUM: ${{ inputs.semVerNum || '99.99.99'}}
   REVISION_NUM: ${{ inputs.revisionNum || '0' }}
   VERSION_SUFFIX: ${{ inputs.semVerSuffix || ''}}
@@ -149,8 +148,6 @@ jobs:
           --compress zip-0
         env:
           JMOD_PATHS: ${{ steps.jep-493-check.outputs.jmod_paths }}
-      - name: Remove distrusted CA certificates from runtime
-        run: ${JAVA_HOME}/bin/java dist/common/RemoveDistrustedCaCerts.java runtime/lib/security/cacerts
       - name: Run jpackage
         run: >
           ${JAVA_HOME}/bin/jpackage
