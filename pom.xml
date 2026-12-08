@@ -41,7 +41,7 @@
 		<cryptomator.integrations.linux.version>1.8.0</cryptomator.integrations.linux.version>
 		<cryptomator.fuse.version>7.1.0</cryptomator.fuse.version>
 		<!-- on every bump, check the entitlements and provisioning profiles in dist/mac against the README of fskit-nio-adapter at that tag. Also run MounterTest on a Mac, because CI never runs its check that the adapter class Mounter matches by name still exists -->
-		<cryptomator.fskit.version>0.5.1</cryptomator.fskit.version>
+		<cryptomator.fskit.version>0.6.0</cryptomator.fskit.version>
 
 		<cryptomator.webdav.version>3.0.3</cryptomator.webdav.version>
 		<cryptomator.webdav-servlet.version>1.2.15</cryptomator.webdav-servlet.version>
@@ -49,33 +49,33 @@
 		<!-- 3rd party dependencies -->
 		<caffeine.version>3.3.1</caffeine.version>
 		<commons-lang3.version>3.22.0</commons-lang3.version>
-		<dagger.version>2.60.1</dagger.version>
+		<dagger.version>2.61</dagger.version>
 		<easybind.version>2.2</easybind.version>
-		<jackson.version>2.21.8</jackson.version>
+		<jackson.version>2.21.9</jackson.version>
 		<javafx.version>25.0.5</javafx.version>
 		<jwt.version>4.6.2</jwt.version>
-		<nimbus-jose.version>10.10</nimbus-jose.version>
-		<logback.version>1.6.6</logback.version>
+		<nimbus-jose.version>10.11</nimbus-jose.version>
+		<logback.version>1.6.8</logback.version>
 		<slf4j.version>2.0.20</slf4j.version>
 		<tinyoauth2.version>0.8.1</tinyoauth2.version>
 		<zxcvbn.version>1.9.0</zxcvbn.version>
 
 		<!-- test dependencies -->
 		<junit.jupiter.version>6.1.3</junit.jupiter.version>
-		<mockito.version>5.24.0</mockito.version>
+		<mockito.version>5.25.0</mockito.version>
 		<hamcrest.version>3.0</hamcrest.version>
 
 		<!-- build-time dependencies -->
 		<jetbrains.annotations.version>26.1.0</jetbrains.annotations.version>
 		<dependency-check.version>13.0.0</dependency-check.version>
 		<jacoco.version>0.8.16</jacoco.version>
-		<license-generator.version>2.9.0</license-generator.version>
+		<license-generator.version>2.10.0</license-generator.version>
 		<mvn-compiler.version>3.16.0</mvn-compiler.version>
 		<mvn-resources.version>3.5.0</mvn-resources.version>
 		<mvn-dependency.version>3.11.0</mvn-dependency.version>
 		<mvn-surefire.version>3.6.1</mvn-surefire.version>
 		<mvn-jar.version>3.5.1</mvn-jar.version>
-		<mvn-exec.version>3.7.0</mvn-exec.version>
+		<mvn-exec.version>3.8.0</mvn-exec.version>
 
 		<!-- Property used by surefire to determine jacoco engine -->
 		<surefire.jacoco.args></surefire.jacoco.args>
