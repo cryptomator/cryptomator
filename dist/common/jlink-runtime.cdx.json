@@ -1,0 +1,132 @@
+{
+  "bomFormat": "CycloneDX",
+  "specVersion": "1.6",
+  "version": 1,
+  "properties": [
+    {
+      "name": "merge:drop-purl-prefix",
+      "value": "pkg:maven/org.openjfx/"
+    }
+  ],
+  "components": [
+    {
+      "type": "platform",
+      "bom-ref": "java-runtime",
+      "supplier": {
+        "name": "${IMPLEMENTOR}"
+      },
+      "name": "openjdk",
+      "version": "${JAVA_RUNTIME_VERSION}",
+      "description": "Java runtime created with jlink from ${IMPLEMENTOR_VERSION}",
+      "scope": "required",
+      "licenses": [
+        {
+          "expression": "GPL-2.0-only WITH Classpath-exception-2.0"
+        }
+      ],
+      "cpe": "cpe:2.3:a:oracle:openjdk:${JAVA_VERSION}:*:*:*:*:*:*:*",
+      "properties": [
+        {
+          "name": "jlink:modules",
+          "value": "${MODULES}"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "javafx-base",
+      "supplier": {
+        "name": "Gluon"
+      },
+      "group": "org.openjfx",
+      "name": "javafx-base",
+      "version": "${JAVAFX_VERSION}",
+      "description": "JavaFX module javafx.base, linked into the Java runtime from the Gluon jmods",
+      "scope": "required",
+      "licenses": [
+        {
+          "expression": "GPL-2.0-only WITH Classpath-exception-2.0"
+        }
+      ],
+      "purl": "pkg:maven/org.openjfx/javafx-base@${JAVAFX_VERSION}",
+      "externalReferences": [
+        {
+          "type": "distribution",
+          "url": "${OPENJFX_URL}"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "javafx-graphics",
+      "supplier": {
+        "name": "Gluon"
+      },
+      "group": "org.openjfx",
+      "name": "javafx-graphics",
+      "version": "${JAVAFX_VERSION}",
+      "description": "JavaFX module javafx.graphics, linked into the Java runtime from the Gluon jmods",
+      "scope": "required",
+      "licenses": [
+        {
+          "expression": "GPL-2.0-only WITH Classpath-exception-2.0"
+        }
+      ],
+      "purl": "pkg:maven/org.openjfx/javafx-graphics@${JAVAFX_VERSION}",
+      "externalReferences": [
+        {
+          "type": "distribution",
+          "url": "${OPENJFX_URL}"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "javafx-controls",
+      "supplier": {
+        "name": "Gluon"
+      },
+      "group": "org.openjfx",
+      "name": "javafx-controls",
+      "version": "${JAVAFX_VERSION}",
+      "description": "JavaFX module javafx.controls, linked into the Java runtime from the Gluon jmods",
+      "scope": "required",
+      "licenses": [
+        {
+          "expression": "GPL-2.0-only WITH Classpath-exception-2.0"
+        }
+      ],
+      "purl": "pkg:maven/org.openjfx/javafx-controls@${JAVAFX_VERSION}",
+      "externalReferences": [
+        {
+          "type": "distribution",
+          "url": "${OPENJFX_URL}"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "javafx-fxml",
+      "supplier": {
+        "name": "Gluon"
+      },
+      "group": "org.openjfx",
+      "name": "javafx-fxml",
+      "version": "${JAVAFX_VERSION}",
+      "description": "JavaFX module javafx.fxml, linked into the Java runtime from the Gluon jmods",
+      "scope": "required",
+      "licenses": [
+        {
+          "expression": "GPL-2.0-only WITH Classpath-exception-2.0"
+        }
+      ],
+      "purl": "pkg:maven/org.openjfx/javafx-fxml@${JAVAFX_VERSION}",
+      "externalReferences": [
+        {
+          "type": "distribution",
+          "url": "${OPENJFX_URL}"
+        }
+      ]
+    }
+  ]
+}

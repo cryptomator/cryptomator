@@ -1,0 +1,54 @@
+{
+  "bomFormat": "CycloneDX",
+  "specVersion": "1.6",
+  "version": 1,
+  "components": [
+    {
+      "type": "application",
+      "bom-ref": "win-updater",
+      "supplier": {
+        "name": "Skymatic GmbH"
+      },
+      "name": "win-updater",
+      "version": "${UPDATE_HELPER_VERSION}",
+      "description": "Update helper, installed next to the app",
+      "scope": "required",
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "${UPDATE_HELPER_HASH}"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "id": "AGPL-3.0-only"
+          }
+        }
+      ],
+      "purl": "pkg:github/cryptomator/win-updater@${UPDATE_HELPER_VERSION}",
+      "externalReferences": [
+        {
+          "type": "vcs",
+          "url": "https://github.com/cryptomator/win-updater"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "wix-util-extension",
+      "name": "WixToolset.Util.wixext",
+      "version": "${WIX_VERSION}",
+      "description": "WiX Toolset Util extension, provides the custom actions of the installer",
+      "scope": "required",
+      "licenses": [
+        {
+          "license": {
+            "id": "MS-RL"
+          }
+        }
+      ],
+      "purl": "pkg:nuget/WixToolset.Util.wixext@${WIX_VERSION}"
+    }
+  ]
+}

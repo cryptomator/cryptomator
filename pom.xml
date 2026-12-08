@@ -90,6 +90,7 @@
 		<jetbrains.annotations.version>26.1.0</jetbrains.annotations.version>
 		<dependency-check.version>13.0.0</dependency-check.version>
 		<jacoco.version>0.8.16</jacoco.version>
+		<cyclonedx.version>2.9.3</cyclonedx.version>
 		<license-generator.version>2.9.0</license-generator.version>
 		<mvn-compiler.version>3.16.0</mvn-compiler.version>
 		<mvn-resources.version>3.5.0</mvn-resources.version>
@@ -360,6 +361,11 @@
 					<artifactId>exec-maven-plugin</artifactId>
 					<version>${mvn-exec.version}</version>
 				</plugin>
+				<plugin>
+					<groupId>org.cyclonedx</groupId>
+					<artifactId>cyclonedx-maven-plugin</artifactId>
+					<version>${cyclonedx.version}</version>
+				</plugin>
 			</plugins>
 		</pluginManagement>
 		<plugins>
@@ -465,6 +471,25 @@
 							<includedScopes>compile</includedScopes>
 							<excludedGroups>org\.cryptomator</excludedGroups>
 							<fileTemplate>${project.basedir}/src/main/resources/license/template.ftl</fileTemplate>
+						</configuration>
+					</execution>
+				</executions>
+			</plugin>
+			<!-- SBOM of the runtime dependencies. Platform-specific dependencies are added by the OS profiles, so every platform build creates its own SBOM -->
+			<plugin>
+				<groupId>org.cyclonedx</groupId>
+				<artifactId>cyclonedx-maven-plugin</artifactId>
+				<executions>
+					<execution>
+						<id>make-sbom</id>
+						<phase>package</phase>
+						<goals>
+							<goal>makeBom</goal>
+						</goals>
+						<configuration>
+							<projectType>application</projectType>
+							<includeProvidedScope>false</includeProvidedScope>
+							<outputFormat>json</outputFormat>
 						</configuration>
 					</execution>
 				</executions>

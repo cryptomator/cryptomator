@@ -1,0 +1,97 @@
+{
+  "bomFormat": "CycloneDX",
+  "specVersion": "1.6",
+  "version": 1,
+  "components": [
+    {
+      "type": "application",
+      "bom-ref": "winfsp",
+      "name": "winfsp",
+      "version": "${WINFSP_VERSION}",
+      "description": "WinFsp installer, bundled with the Cryptomator installer",
+      "scope": "required",
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "${WINFSP_MSI_HASH}"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "name": "GPLv3 with WinFsp FLOSS exception",
+            "url": "https://github.com/winfsp/winfsp/blob/master/License.txt"
+          }
+        }
+      ],
+      "externalReferences": [
+        {
+          "type": "distribution",
+          "url": "${WINFSP_MSI}"
+        },
+        {
+          "type": "vcs",
+          "url": "https://github.com/winfsp/winfsp"
+        }
+      ]
+    },
+    {
+      "type": "application",
+      "bom-ref": "winfsp-uninstaller",
+      "supplier": {
+        "name": "Skymatic GmbH"
+      },
+      "name": "winfsp-uninstaller",
+      "description": "Removes outdated WinFsp versions, taken from the latest release",
+      "scope": "required",
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "${WINFSP_UNINSTALLER_SHA256}"
+        }
+      ],
+      "externalReferences": [
+        {
+          "type": "distribution",
+          "url": "${WINFSP_UNINSTALLER}"
+        },
+        {
+          "type": "vcs",
+          "url": "https://github.com/cryptomator/winfsp-uninstaller"
+        }
+      ]
+    },
+    {
+      "type": "application",
+      "bom-ref": "wix-burn",
+      "name": "wix",
+      "version": "${WIX_VERSION}",
+      "description": "Burn engine of the WiX Toolset, runs the bundle installer",
+      "scope": "required",
+      "licenses": [
+        {
+          "license": {
+            "id": "MS-RL"
+          }
+        }
+      ],
+      "purl": "pkg:nuget/wix@${WIX_VERSION}"
+    },
+    {
+      "type": "library",
+      "bom-ref": "wix-bootstrapper-applications",
+      "name": "WixToolset.BootstrapperApplications.wixext",
+      "version": "${WIX_VERSION}",
+      "description": "WiX standard bootstrapper application, the user interface of the bundle installer",
+      "scope": "required",
+      "licenses": [
+        {
+          "license": {
+            "id": "MS-RL"
+          }
+        }
+      ],
+      "purl": "pkg:nuget/WixToolset.BootstrapperApplications.wixext@${WIX_VERSION}"
+    }
+  ]
+}
