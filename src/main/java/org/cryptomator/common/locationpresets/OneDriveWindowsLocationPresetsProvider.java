@@ -11,6 +11,7 @@ import java.nio.file.Path;
 import java.time.Duration;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Optional;
 import java.util.concurrent.TimeoutException;
 import java.util.function.Predicate;
 import java.util.stream.Collectors;
@@ -24,6 +25,8 @@ public final class OneDriveWindowsLocationPresetsProvider implements LocationPre
 	private static final Logger LOG = LoggerFactory.getLogger(OneDriveWindowsLocationPresetsProvider.class);
 	private static final String REGSTR_TOKEN = "REG_SZ";
 	private static final String REG_ONEDRIVE_ACCOUNTS = "HKEY_CURRENT_USER\\Software\\Microsoft\\OneDrive\\Accounts\\";
+	// absolute path, because for a bare name Windows searches the working directory before the system directory
+	private static final String REG_EXE = Path.of(Optional.ofNullable(System.getenv("SystemRoot")).orElse("C:\\Windows"), "System32", "reg.exe").toString();
 
 	@Override
 	public Stream<LocationPreset> getLocations() {
@@ -55,7 +58,7 @@ public final class OneDriveWindowsLocationPresetsProvider implements LocationPre
 
 	private Stream<String> queryRegistry(String keyname, List<String> moreArgs, Predicate<String> outputFilter) throws InterruptedException, CommandFailedException, TimeoutException, IOException {
 		var args = new ArrayList<String>();
-		args.add("reg");
+		args.add(REG_EXE);
 		args.add("query");
 		args.add(keyname);
 		args.addAll(moreArgs);
