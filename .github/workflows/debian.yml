@@ -110,10 +110,9 @@ jobs:
             >&2 echo "Major JavaFX version in pom.xml (${POM_JFX_VERSION}) != aarch64 jmod version (${JMOD_VERSION_AARCH64})"
             exit 1
           fi
-      - name: Create orig.tar.gz with common/ libs/ mods/ jmods/
+      - name: Create orig.tar.gz with common/ mods/ jmods/
         run: |
           mkdir pkgdir
-          cp -r target/libs pkgdir
           cp -r target/mods pkgdir
           cp -r jmods pkgdir
           cp -r dist/linux/common/ pkgdir

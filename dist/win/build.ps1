@@ -199,7 +199,6 @@ $javaOptions = @(
 	--verbose `
 	--type app-image `
 	--runtime-image runtime `
-	--input ../../target/libs `
 	--module-path ../../target/mods `
 	--module $ModuleAndMainClass `
 	--dest . `

@@ -28,10 +28,6 @@
 		<project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
 		<project.jdk.version>27</project.jdk.version>
 
-		<!-- Group IDs of jars that need to stay on the class path for now -->
-		<!-- remove them, as soon they got modularized or support is dropped (i.e., WebDAV) -->
-		<nonModularGroupIds>org.ow2.asm,org.apache.jackrabbit,org.apache.httpcomponents</nonModularGroupIds>
-
 		<!-- cryptomator dependencies -->
 		<cryptomator.cryptofs.version>2.13.0</cryptomator.cryptofs.version>
 		<cryptomator.cryptolib.version>2.4.0</cryptomator.cryptolib.version>
@@ -43,8 +39,7 @@
 		<!-- on every bump, check the entitlements and provisioning profiles in dist/mac against the README of fskit-nio-adapter at that tag. Also run MounterTest on a Mac, because CI never runs its check that the adapter class Mounter matches by name still exists -->
 		<cryptomator.fskit.version>0.6.0</cryptomator.fskit.version>
 
-		<cryptomator.webdav.version>3.0.3</cryptomator.webdav.version>
-		<cryptomator.webdav-servlet.version>1.2.15</cryptomator.webdav-servlet.version>
+		<cryptomator.webdav.version>4.0.0-beta1</cryptomator.webdav.version>
 
 		<!-- 3rd party dependencies -->
 		<caffeine.version>3.3.1</caffeine.version>
@@ -103,11 +98,6 @@
 
 	<dependencies>
 		<!-- Cryptomator Libs -->
-		<dependency>
-			<groupId>org.cryptomator</groupId>
-			<artifactId>webdav-nio-adapter-servlet</artifactId>
-			<version>${cryptomator.webdav-servlet.version}</version>
-		</dependency>
 		<dependency>
 			<groupId>org.cryptomator</groupId>
 			<artifactId>cryptolib</artifactId>
@@ -393,7 +383,7 @@
 							<goal>properties</goal>
 						</goals>
 					</execution>
-					<!-- sort jars into two buckets (classpath and modulepath). exclude openjfx, which gets jlinked separately -->
+					<!-- copy jars to the module path. exclude openjfx, which gets jlinked separately -->
 					<execution>
 						<id>copy-mods</id>
 						<phase>prepare-package</phase>
@@ -403,19 +393,7 @@
 						<configuration>
 							<includeScope>runtime</includeScope>
 							<outputDirectory>${project.build.directory}/mods</outputDirectory>
-							<excludeGroupIds>org.openjfx,${nonModularGroupIds}</excludeGroupIds>
-						</configuration>
-					</execution>
-					<execution>
-						<id>copy-libs</id>
-						<phase>prepare-package</phase>
-						<goals>
-							<goal>copy-dependencies</goal>
-						</goals>
-						<configuration>
-							<includeScope>runtime</includeScope>
-							<outputDirectory>${project.build.directory}/libs</outputDirectory>
-							<includeGroupIds>${nonModularGroupIds}</includeGroupIds>
+							<excludeGroupIds>org.openjfx</excludeGroupIds>
 						</configuration>
 					</execution>
 					<execution>
@@ -660,7 +638,6 @@
 						<groupId>org.apache.maven.plugins</groupId>
 						<artifactId>maven-dependency-plugin</artifactId>
 						<executions>
-							<!-- same split into module path and class path as the copy-mods/copy-libs executions used for packaging -->
 							<execution>
 								<id>build-run-modulepath</id>
 								<phase>validate</phase>
@@ -669,20 +646,7 @@
 								</goals>
 								<configuration>
 									<includeScope>runtime</includeScope>
-									<excludeGroupIds>${nonModularGroupIds}</excludeGroupIds>
 									<outputProperty>run.modulePath</outputProperty>
-								</configuration>
-							</execution>
-							<execution>
-								<id>build-run-classpath</id>
-								<phase>validate</phase>
-								<goals>
-									<goal>build-classpath</goal>
-								</goals>
-								<configuration>
-									<includeScope>runtime</includeScope>
-									<includeGroupIds>${nonModularGroupIds}</includeGroupIds>
-									<outputProperty>run.classPath</outputProperty>
 								</configuration>
 							</execution>
 						</executions>
@@ -692,7 +656,7 @@
 						<artifactId>exec-maven-plugin</artifactId>
 						<configuration>
 							<executable>${java.home}/bin/java</executable>
-							<commandlineArgs>--module-path "${project.build.outputDirectory}${path.separator}${run.modulePath}" --class-path "${run.classPath}" ${run.jvmArgs} --module org.cryptomator.desktop/org.cryptomator.launcher.Cryptomator</commandlineArgs>
+							<commandlineArgs>--module-path "${project.build.outputDirectory}${path.separator}${run.modulePath}" ${run.jvmArgs} --module org.cryptomator.desktop/org.cryptomator.launcher.Cryptomator</commandlineArgs>
 						</configuration>
 					</plugin>
 				</plugins>
