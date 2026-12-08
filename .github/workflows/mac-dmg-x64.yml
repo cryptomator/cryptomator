@@ -85,7 +85,7 @@ on:
 
 env:
   JAVA_DIST: 'zulu' # Temurin provides no macOS x64 builds for JDK 27
-  JAVA_VERSION: '27.0.1'
+  JAVA_VERSION: '27.0.1+1.4'
   VERSION_NUM: ${{ inputs.semVerNum || '99.99.99'}}
   REVISION_NUM: ${{ inputs.revisionNum || '0' }}
   VERSION_SUFFIX: ${{ inputs.semVerSuffix || ''}}

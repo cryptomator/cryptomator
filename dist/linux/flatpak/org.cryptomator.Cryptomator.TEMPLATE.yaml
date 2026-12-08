@@ -148,14 +148,14 @@ modules:
         dest-filename: jdk.tar.gz
         only-arches:
           - x86_64
-        url: https://github.com/adoptium/temurin27-binaries/releases/download/jdk-27.0.1.0.2%2B1/OpenJDK27U-jdk_x64_linux_hotspot_27.0.1.0.2_1.tar.gz
-        sha512: 01092f1982745a34447811e20e5dcb4cb164d5509c09c985406038727dfb1639b372e8160e48570fd759cf931d0e0cba5b41d93df951e979c6b94d915e1ef6ef
+        url: https://github.com/adoptium/temurin27-binaries/releases/download/jdk-27.0.1.1%2B4/OpenJDK27U-jdk_x64_linux_hotspot_27.0.1.1_4.tar.gz
+        sha512: 983032e741f48989a600c1f4ae325fb6ca25c4c611d0476d088795772b71d1bec73c55ff88839a9a731bae9439fe186bc72a4a9e32ea7f86c677110366aaaf39
       - type: file
         dest-filename: jdk.tar.gz
         only-arches:
           - aarch64
-        url: https://github.com/adoptium/temurin27-binaries/releases/download/jdk-27.0.1.0.2%2B1/OpenJDK27U-jdk_aarch64_linux_hotspot_27.0.1.0.2_1.tar.gz
-        sha512: 374ba5e900992a8aad575171767eca503063906668ca88aca46ab25d82a588447b9075639e21efc9225f9d286750bd5ebcd000b98e5286d2a60bf437e37c8988
+        url: https://github.com/adoptium/temurin27-binaries/releases/download/jdk-27.0.1.1%2B4/OpenJDK27U-jdk_aarch64_linux_hotspot_27.0.1.1_4.tar.gz
+        sha512: f69173d3242a92e257f4ad8abadd7e6f8fe01cfdde014cef5905613a4afe7e420687ad544e61b770d11ca1efae5027dbf7d0b70d0bc6b424d79ce8f479e190c2
       - type: file
         dest-filename: openjfx.zip
         only-arches:
