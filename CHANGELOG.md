@@ -8,7 +8,7 @@ The changelog starts with version 1.19.0.
 Changes to prior versions can be found on the [Github release page](https://github.com/cryptomator/cryptomator/releases).
 
 
-## [Unreleased](https://github.com/cryptomator/cryptomator/compare/1.19.6...HEAD)
+## [Unreleased](https://github.com/cryptomator/cryptomator/compare/1.19.7...HEAD)
 ### Security
 * Fixed words of an entered recovery key being written to the log file and shown in the details of the error window when the recovery key was malformed ([#4373](https://github.com/cryptomator/cryptomator/pull/4373))
 * Fixed potential write of hub keys to the log file when Cryptomator Hub returned a key in an unexpected format ([#4373](https://github.com/cryptomator/cryptomator/pull/4373))
@@ -17,12 +17,13 @@ Changes to prior versions can be found on the [Github release page](https://gith
 * Added FSKit as a volume type on Apple silicon Macs running macOS 27 or later ([#4339](https://github.com/cryptomator/cryptomator/pull/4339))
 * Built-in updater on Windows. Installations managed by package managers can opt out by passing the installer property `INSTALLTYPE` (e.g. `INSTALLTYPE=winget`)
 * Warning when changes to an open file could not be saved because the file was changed elsewhere, for example through sync or on another device. It appears as a notification and in the event view ([cryptomator/cryptofs#385](https://github.com/cryptomator/cryptofs/pull/385), [#4404](https://github.com/cryptomator/cryptomator/pull/4404))
+* Post-quantum hybrid key exchange for TLS 1.3: connections to servers like Cryptomator Hub are protected against "harvest now, decrypt later" attacks by future quantum computers, if the server supports it ([JEP 527](https://openjdk.org/jeps/527))
 
 ### Changed
 * macOS: The tray menu is now a native menu bar item instead of being rendered via AWT ([#4393](https://github.com/cryptomator/cryptomator/pull/4393))
 * Touch ID: Fall back to the device password when biometrics are unavailable
 * Improved write performance ([cryptomator/cryptofs#370](https://github.com/cryptomator/cryptofs/pull/370))
-* Updated to JDK 27 ([#4379](https://github.com/cryptomator/cryptomator/pull/4379))
+* Updated to JDK 27 ([#4379](https://github.com/cryptomator/cryptomator/pull/4379), [#4414](https://github.com/cryptomator/cryptomator/pull/4414))
 * Windows: Updated bundled WinFsp to version 2.2
 * Updated dependencies:
   - `org.cryptomator:cryptofs` from 2.11.1 to 2.13.0
