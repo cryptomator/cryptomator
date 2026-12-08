@@ -69,6 +69,7 @@ on:
     paths:
       - '.github/workflows/win-exe.yml'
       - 'dist/win/**'
+      - 'dist/common/**'
 
 
 env:

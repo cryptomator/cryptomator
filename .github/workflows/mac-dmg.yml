@@ -80,6 +80,7 @@ on:
     paths:
       - '.github/workflows/mac-dmg.yml'
       - 'dist/mac/**'
+      - 'dist/common/**'
 
 env:
   JAVA_DIST: 'temurin'
