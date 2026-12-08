@@ -80,7 +80,6 @@ on:
     paths:
       - '.github/workflows/mac-dmg.yml'
       - 'dist/mac/**'
-      - 'dist/common/**'
 
 env:
   JAVA_DIST: 'temurin'
@@ -187,8 +186,6 @@ jobs:
           --compress zip-0
         env:
           JMOD_PATHS: ${{ steps.jep-493-check.outputs.jmod_paths }}
-      - name: Remove distrusted CA certificates from runtime
-        run: ${JAVA_HOME}/bin/java dist/common/RemoveDistrustedCaCerts.java runtime/lib/security/cacerts
       - name: Run jpackage
         run: >
           ${JAVA_HOME}/bin/jpackage
