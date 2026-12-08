@@ -6,8 +6,6 @@ on:
       - '.github/workflows/build.yml'
       - 'pom.xml'
       - 'src/**'
-  pull_request_target:
-    types: [labeled]
 
 env:
   JAVA_DIST: 'temurin'

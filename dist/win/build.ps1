@@ -302,8 +302,8 @@ Invoke-CommandWithExitCheck -Command `
 	"-Dlicense.failOnMissing=true")
 
 # download Winfsp
-$winfspMsiUrl= 'https://github.com/winfsp/winfsp/releases/download/v2.1/winfsp-2.1.25156.msi'
-$winfspMsiHash = '073A70E00F77423E34BED98B86E600DEF93393BA5822204FAC57A29324DB9F7A'
+$winfspMsiUrl= 'https://github.com/winfsp/winfsp/releases/download/v2.2/winfsp-2.2.26323.msi'
+$winfspMsiHash = '36CE01F9EEDBBE6842B7FB4BEDC79D7D4F71983E8ACEB6877B46A07B331C7E19'
 Write-Host "Downloading ${winfspMsiUrl}..."
 Invoke-WebRequest $winfspMsiUrl -OutFile ".\bundle\resources\winfsp.msi" # redirects are followed by default
 $computedHash = $(Get-FileHash -Path '.\bundle\resources\winfsp.msi' -Algorithm SHA256).Hash
@@ -317,9 +317,19 @@ if (! $computedHash.Equals($winfspMsiHash)) {
 }
 
 # download legacy-winfsp uninstaller
-$winfspUninstaller= 'https://github.com/cryptomator/winfsp-uninstaller/releases/latest/download/winfsp-uninstaller.exe'
-Write-Host "Downloading ${winfspUninstaller}..."
-Invoke-WebRequest $winfspUninstaller -OutFile ".\bundle\resources\winfsp-uninstaller.exe" # redirects are followed by default
+$winfspUninstallerUrl = 'https://github.com/cryptomator/winfsp-uninstaller/releases/download/1.0.0/winfsp-uninstaller.exe'
+$winfspUninstallerHash = '34464ff2ffa4e609cbf12f4491ac7e2de4a1faf8b028db1745c9d0fb17976bc9'
+Write-Host "Downloading ${winfspUninstallerUrl}..."
+Invoke-WebRequest $winfspUninstallerUrl -OutFile ".\bundle\resources\winfsp-uninstaller.exe" # redirects are followed by default
+$computedHash = $(Get-FileHash -Path '.\bundle\resources\winfsp-uninstaller.exe' -Algorithm SHA256).Hash.ToLower()
+if ($computedHash -ne $winfspUninstallerHash) {
+	Write-Error -Category InvalidData -CategoryActivity "Data integrity check failed" -Message @"
+	Downloaded WinFsp uninstaller does not match stored SHA256 checksum.
+	Expected: $winfspUninstallerHash
+	Actual:   $computedHash
+"@
+	exit 1
+}
 
 # copy MSI to bundle resources
 Copy-Item ".\installer\$AppName-*.msi" -Destination ".\bundle\resources\$AppName.msi" -Force
