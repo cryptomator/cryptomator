@@ -42,14 +42,16 @@
         "name": "Skymatic GmbH"
       },
       "name": "winfsp-uninstaller",
-      "description": "Removes outdated WinFsp versions, taken from the latest release",
+      "version": "${WINFSP_UNINSTALLER_VERSION}",
+      "description": "Removes outdated WinFsp versions",
       "scope": "required",
       "hashes": [
         {
           "alg": "SHA-256",
-          "content": "${WINFSP_UNINSTALLER_SHA256}"
+          "content": "${WINFSP_UNINSTALLER_HASH}"
         }
       ],
+      "purl": "pkg:github/cryptomator/winfsp-uninstaller@${WINFSP_UNINSTALLER_VERSION}",
       "externalReferences": [
         {
           "type": "distribution",

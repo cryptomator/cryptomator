@@ -546,8 +546,8 @@ jobs:
         run: |
           [[ "${WINFSP_MSI}" =~ winfsp-([0-9.]+)\.msi$ ]]
           export WINFSP_VERSION="${BASH_REMATCH[1]}"
-          read -ra UNINSTALLER_SUM < <(sha256sum dist/win/bundle/resources/winfsp-uninstaller.exe)
-          export WINFSP_UNINSTALLER_SHA256="${UNINSTALLER_SUM[0]}"
+          [[ "${WINFSP_UNINSTALLER}" =~ /releases/download/([^/]+)/ ]]
+          export WINFSP_UNINSTALLER_VERSION="${BASH_REMATCH[1]}"
           jq -s --arg uuid "$(pwsh -NoProfile -Command '[guid]::NewGuid().ToString()')" -f dist/common/merge-sbom.jq \
             dist/win/bundle/resources/Cryptomator-*.msi.cdx.json dist/win/exe.cdx.json \
             > "Cryptomator-${VERSION_NUM}${VERSION_SUFFIX}-${{ matrix.executable-suffix }}.exe.cdx.json"
