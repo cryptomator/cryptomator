@@ -1,0 +1,33 @@
+{
+  "bomFormat": "CycloneDX",
+  "specVersion": "1.6",
+  "version": 1,
+  "components": [
+    {
+      "type": "application",
+      "bom-ref": "fskit-extension",
+      "supplier": {
+        "name": "Skymatic GmbH"
+      },
+      "group": "org.cryptomator",
+      "name": "fskit-nio-adapter",
+      "version": "${FSKIT_VERSION}",
+      "description": "FSKit file system extension, embedded into the app",
+      "scope": "required",
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "${FSKIT_EXTENSION_SHA256}"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "id": "AGPL-3.0-only"
+          }
+        }
+      ],
+      "purl": "pkg:maven/org.cryptomator/fskit-nio-adapter@${FSKIT_VERSION}?classifier=appex&type=zip"
+    }
+  ]
+}

@@ -369,10 +369,31 @@ jobs:
           echo "value=${CMD_OUTPUT[0]}" >> $GITHUB_OUTPUT
       - name: Add possible alpha/beta tags to installer name
         run: mv Cryptomator-*.dmg "Cryptomator-${VERSION_NUM}${VERSION_SUFFIX}-${{ matrix.output-suffix }}.dmg"
+      - name: Create SBOM
+        # the jlinked runtime only records JAVA_VERSION and MODULES, vendor and build come from the JDK it was linked from
+        run: |
+          set -a
+          . "${JAVA_HOME}/release"
+          . runtime/release
+          set +a
+          read -r JAVAFX_MODULE < <(jmod describe openjfx-jmods/javafx.base.jmod)
+          export JAVAFX_VERSION="${JAVAFX_MODULE#*@}"
+          FRAGMENTS=(dist/common/jlink-runtime.cdx.json)
+          if [[ "${{ matrix.architecture }}" == 'aarch64' ]]; then
+            export FSKIT_VERSION=$(jq -r '.components[] | select(.group == "org.cryptomator" and .name == "fskit-nio-adapter") | .version' target/bom.json)
+            read -ra FSKIT_SUM < <(shasum -a256 target/fskit-extension.zip)
+            export FSKIT_EXTENSION_SHA256="${FSKIT_SUM[0]}"
+            FRAGMENTS+=(dist/mac/dmg-arm64.cdx.json)
+          fi
+          jq -s --arg uuid "$(uuidgen)" -f dist/common/merge-sbom.jq target/bom.json "${FRAGMENTS[@]}" \
+            > "Cryptomator-${VERSION_NUM}${VERSION_SUFFIX}-${{ matrix.output-suffix }}.dmg.cdx.json"
+        env:
+          OPENJFX_URL: ${{ matrix.openjfx-url }}
       - name: Create detached GPG signature with key 615D449FE6E6A235
         run: |
           echo "${GPG_PRIVATE_KEY}" | gpg --batch --quiet --import
           echo "${GPG_PASSPHRASE}" | gpg --batch --quiet --passphrase-fd 0 --pinentry-mode loopback -u 615D449FE6E6A235 --detach-sign -a Cryptomator-*.dmg
+          echo "${GPG_PASSPHRASE}" | gpg --batch --quiet --passphrase-fd 0 --pinentry-mode loopback -u 615D449FE6E6A235 --detach-sign -a Cryptomator-*.dmg.cdx.json
         env:
           GPG_PRIVATE_KEY: ${{ secrets.RELEASES_GPG_PRIVATE_KEY }}
           GPG_PASSPHRASE: ${{ secrets.RELEASES_GPG_PASSPHRASE }}
@@ -386,6 +407,7 @@ jobs:
           name: dmg-${{ matrix.output-suffix }}
           path: |
             Cryptomator-*.dmg
+            Cryptomator-*.dmg.cdx.json
             Cryptomator-*.asc
           if-no-files-found: error
       - name: Publish dmg on GitHub Releases
@@ -397,4 +419,5 @@ jobs:
           token: ${{ secrets.CRYPTOBOT_RELEASE_TOKEN }}
           files: |
             Cryptomator-*.dmg
+            Cryptomator-*.dmg.cdx.json
             Cryptomator-*.asc

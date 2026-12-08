@@ -375,10 +375,26 @@ jobs:
           echo "value=${CMD_OUTPUT[0]}" >> $GITHUB_OUTPUT
       - name: Add possible alpha/beta tags and architecture to installer name
         run: mv installer/Cryptomator-*.msi "Cryptomator-${VERSION_NUM}${VERSION_SUFFIX}-${{ matrix.arch }}.msi"
+      - name: Create SBOM
+        # the jlinked runtime only records JAVA_VERSION and MODULES, vendor and build come from the JDK it was linked from
+        run: |
+          set -a
+          . "${JAVA_HOME}/release"
+          . runtime/release
+          set +a
+          read -r JAVAFX_MODULE < <(jmod describe openjfx-jmods/javafx.base.jmod)
+          export JAVAFX_VERSION="${JAVAFX_MODULE#*@}"
+          jq -s --arg uuid "$(pwsh -NoProfile -Command '[guid]::NewGuid().ToString()')" -f dist/common/merge-sbom.jq \
+            target/bom.json dist/common/jlink-runtime.cdx.json dist/win/msi.cdx.json \
+            > "Cryptomator-${VERSION_NUM}${VERSION_SUFFIX}-${{ matrix.arch }}.msi.cdx.json"
+        env:
+          OPENJFX_URL: ${{ env.OPENJFX_JMODS_AMD64 }}
+          UPDATE_HELPER_HASH: ${{ matrix.update-helper-hash }}
       - name: Create detached GPG signature with key 615D449FE6E6A235
         run: |
           echo "${GPG_PRIVATE_KEY}" | gpg --batch --quiet --import
           echo "${GPG_PASSPHRASE}" | gpg --batch --quiet --passphrase-fd 0 --pinentry-mode loopback -u 615D449FE6E6A235 --detach-sign -a Cryptomator-*.msi
+          echo "${GPG_PASSPHRASE}" | gpg --batch --quiet --passphrase-fd 0 --pinentry-mode loopback -u 615D449FE6E6A235 --detach-sign -a Cryptomator-*.msi.cdx.json
         env:
           GPG_PRIVATE_KEY: ${{ secrets.RELEASES_GPG_PRIVATE_KEY }}
           GPG_PASSPHRASE: ${{ secrets.RELEASES_GPG_PASSPHRASE }}
@@ -388,6 +404,7 @@ jobs:
           name: msi-${{ matrix.arch }}
           path: |
             Cryptomator-*.msi
+            Cryptomator-*.msi.cdx.json
             Cryptomator-*.asc
           if-no-files-found: error
 
@@ -524,10 +541,21 @@ jobs:
           echo "value=${CMD_OUTPUT[0]}" >> $GITHUB_OUTPUT
       - name: Add possible alpha/beta tags to installer name
         run: mv installer/Cryptomator-Installer.exe "Cryptomator-${VERSION_NUM}${VERSION_SUFFIX}-${{ matrix.executable-suffix }}.exe"
+      - name: Create SBOM
+        # extends the SBOM of the bundled msi, which was downloaded with it
+        run: |
+          [[ "${WINFSP_MSI}" =~ winfsp-([0-9.]+)\.msi$ ]]
+          export WINFSP_VERSION="${BASH_REMATCH[1]}"
+          read -ra UNINSTALLER_SUM < <(sha256sum dist/win/bundle/resources/winfsp-uninstaller.exe)
+          export WINFSP_UNINSTALLER_SHA256="${UNINSTALLER_SUM[0]}"
+          jq -s --arg uuid "$(pwsh -NoProfile -Command '[guid]::NewGuid().ToString()')" -f dist/common/merge-sbom.jq \
+            dist/win/bundle/resources/Cryptomator-*.msi.cdx.json dist/win/exe.cdx.json \
+            > "Cryptomator-${VERSION_NUM}${VERSION_SUFFIX}-${{ matrix.executable-suffix }}.exe.cdx.json"
       - name: Create detached GPG signature with key 615D449FE6E6A235
         run: |
           echo "${GPG_PRIVATE_KEY}" | gpg --batch --quiet --import
           echo "${GPG_PASSPHRASE}" | gpg --batch --quiet --passphrase-fd 0 --pinentry-mode loopback -u 615D449FE6E6A235 --detach-sign -a Cryptomator-*.exe
+          echo "${GPG_PASSPHRASE}" | gpg --batch --quiet --passphrase-fd 0 --pinentry-mode loopback -u 615D449FE6E6A235 --detach-sign -a Cryptomator-*.exe.cdx.json
         env:
           GPG_PRIVATE_KEY: ${{ secrets.RELEASES_GPG_PRIVATE_KEY }}
           GPG_PASSPHRASE: ${{ secrets.RELEASES_GPG_PASSPHRASE }}
@@ -537,6 +565,7 @@ jobs:
           name: exe-${{ matrix.executable-suffix }}
           path: |
             Cryptomator-*.exe
+            Cryptomator-*.exe.cdx.json
             Cryptomator-*.asc
           if-no-files-found: error
 
@@ -560,4 +589,5 @@ jobs:
           files: |
             *x64.msi
             *x64.exe
+            *.cdx.json
             *.asc

@@ -5,6 +5,27 @@
 	<artifactId>cryptomator</artifactId>
 	<version>1.20.0-SNAPSHOT</version>
 	<name>Cryptomator Desktop App</name>
+	<description>Multi-platform transparent client-side encryption of your files in the cloud</description>
+	<url>https://cryptomator.org</url>
+
+	<licenses>
+		<license>
+			<name>GPL-3.0-or-later</name>
+			<url>https://www.gnu.org/licenses/gpl-3.0.html</url>
+			<distribution>repo</distribution>
+		</license>
+	</licenses>
+
+	<scm>
+		<connection>scm:git:git@github.com:cryptomator/cryptomator.git</connection>
+		<developerConnection>scm:git:git@github.com:cryptomator/cryptomator.git</developerConnection>
+		<url>https://github.com/cryptomator/cryptomator</url>
+	</scm>
+
+	<issueManagement>
+		<system>GitHub Issues</system>
+		<url>https://github.com/cryptomator/cryptomator/issues</url>
+	</issueManagement>
 
 	<organization>
 		<name>cryptomator.org</name>
@@ -69,6 +90,7 @@
 		<jetbrains.annotations.version>26.1.0</jetbrains.annotations.version>
 		<dependency-check.version>13.0.0</dependency-check.version>
 		<jacoco.version>0.8.16</jacoco.version>
+		<cyclonedx.version>2.9.3</cyclonedx.version>
 		<license-generator.version>2.9.0</license-generator.version>
 		<mvn-compiler.version>3.16.0</mvn-compiler.version>
 		<mvn-resources.version>3.5.0</mvn-resources.version>
@@ -339,6 +361,11 @@
 					<artifactId>exec-maven-plugin</artifactId>
 					<version>${mvn-exec.version}</version>
 				</plugin>
+				<plugin>
+					<groupId>org.cyclonedx</groupId>
+					<artifactId>cyclonedx-maven-plugin</artifactId>
+					<version>${cyclonedx.version}</version>
+				</plugin>
 			</plugins>
 		</pluginManagement>
 		<plugins>
@@ -444,6 +471,25 @@
 							<includedScopes>compile</includedScopes>
 							<excludedGroups>org\.cryptomator</excludedGroups>
 							<fileTemplate>${project.basedir}/src/main/resources/license/template.ftl</fileTemplate>
+						</configuration>
+					</execution>
+				</executions>
+			</plugin>
+			<!-- SBOM of the runtime dependencies. Platform-specific dependencies are added by the OS profiles, so every platform build creates its own SBOM -->
+			<plugin>
+				<groupId>org.cyclonedx</groupId>
+				<artifactId>cyclonedx-maven-plugin</artifactId>
+				<executions>
+					<execution>
+						<id>make-sbom</id>
+						<phase>package</phase>
+						<goals>
+							<goal>makeBom</goal>
+						</goals>
+						<configuration>
+							<projectType>application</projectType>
+							<includeProvidedScope>false</includeProvidedScope>
+							<outputFormat>json</outputFormat>
 						</configuration>
 					</execution>
 				</executions>

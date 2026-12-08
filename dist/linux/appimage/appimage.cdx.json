@@ -1,0 +1,20 @@
+{
+  "bomFormat": "CycloneDX",
+  "specVersion": "1.6",
+  "version": 1,
+  "components": [
+    {
+      "type": "application",
+      "bom-ref": "appimage-runtime",
+      "name": "type2-runtime",
+      "description": "AppImage runtime, embedded by appimagetool from the continuous release of type2-runtime",
+      "scope": "required",
+      "externalReferences": [
+        {
+          "type": "vcs",
+          "url": "https://github.com/AppImage/type2-runtime"
+        }
+      ]
+    }
+  ]
+}

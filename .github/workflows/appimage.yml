@@ -224,10 +224,25 @@ jobs:
           ./squashfs-root/AppRun Cryptomator.AppDir cryptomator-${VERSION_NUM}${VERSION_SUFFIX}-${{ matrix.arch }}.AppImage
           -u "gh-releases-zsync|cryptomator|cryptomator|latest|cryptomator-*-${{ matrix.arch }}.AppImage.zsync"
           --sign --sign-key=615D449FE6E6A235
+      - name: Create SBOM
+        # the jlinked runtime only records JAVA_VERSION and MODULES, vendor and build come from the JDK it was linked from
+        run: |
+          set -a
+          . "${JAVA_HOME}/release"
+          . runtime/release
+          set +a
+          read -r JAVAFX_MODULE < <(jmod describe openjfx-jmods/javafx.base.jmod)
+          export JAVAFX_VERSION="${JAVAFX_MODULE#*@}"
+          jq -s --arg uuid "$(cat /proc/sys/kernel/random/uuid)" -f dist/common/merge-sbom.jq \
+            target/bom.json dist/common/jlink-runtime.cdx.json dist/linux/appimage/appimage.cdx.json \
+            > "cryptomator-${VERSION_NUM}${VERSION_SUFFIX}-${{ matrix.arch }}.AppImage.cdx.json"
+        env:
+          OPENJFX_URL: ${{ matrix.openjfx-url }}
       - name: Create detached GPG signatures
         run: |
           gpg --batch --quiet --passphrase-fd 0 --pinentry-mode loopback -u 615D449FE6E6A235 --detach-sign -a cryptomator-*.AppImage
           gpg --batch --quiet --passphrase-fd 0 --pinentry-mode loopback -u 615D449FE6E6A235 --detach-sign -a cryptomator-*.AppImage.zsync
+          gpg --batch --quiet --passphrase-fd 0 --pinentry-mode loopback -u 615D449FE6E6A235 --detach-sign -a cryptomator-*.AppImage.cdx.json
       - name: Upload artifacts
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
@@ -235,6 +250,7 @@ jobs:
           path: |
             cryptomator-*.AppImage
             cryptomator-*.AppImage.zsync
+            cryptomator-*.AppImage.cdx.json
             cryptomator-*.asc
           if-no-files-found: error
       - name: Publish AppImage on GitHub Releases
@@ -247,6 +263,7 @@ jobs:
           files: |
             cryptomator-*.AppImage
             cryptomator-*.zsync
+            cryptomator-*.AppImage.cdx.json
             cryptomator-*.asc
 
   collect-sha256sums:
