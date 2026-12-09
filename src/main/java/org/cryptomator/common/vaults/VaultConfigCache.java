@@ -17,6 +17,8 @@ import java.util.concurrent.atomic.AtomicReference;
  */
 public class VaultConfigCache {
 
+	static final long MAX_CONFIG_SIZE_BYTES = 64 * 1024;
+
 	private final VaultSettings settings;
 	private final AtomicReference<VaultConfig.UnverifiedVaultConfig> config;
 
@@ -53,11 +55,14 @@ public class VaultConfigCache {
 	/**
 	 * Attempts to read the vault config file and parse it without verifying its integrity.
 	 *
-	 * @throws VaultConfigLoadException if the read file cannot be properly parsed
+	 * @throws VaultConfigLoadException if the read file exceeds {@link #MAX_CONFIG_SIZE_BYTES} or cannot be properly parsed
 	 * @throws IOException if reading the file fails
 	 */
 	static VaultConfig.UnverifiedVaultConfig readConfigFromStorage(Path vaultPath) throws IOException {
 		Path configPath = vaultPath.resolve(Constants.VAULTCONFIG_FILENAME);
+		if (Files.size(configPath) > MAX_CONFIG_SIZE_BYTES) {
+			throw new VaultConfigLoadException("Vault config file %s exceeds maximum size of %d bytes".formatted(configPath, MAX_CONFIG_SIZE_BYTES));
+		}
 		String token = Files.readString(configPath, StandardCharsets.US_ASCII);
 		return VaultConfig.decode(token);
 	}
