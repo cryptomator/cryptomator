@@ -13,6 +13,8 @@ import org.cryptomator.common.Environment;
 import org.cryptomator.ui.fxapp.FxApplicationScoped;
 
 import javax.inject.Inject;
+import javax.security.auth.DestroyFailedException;
+import javax.security.auth.Destroyable;
 import java.util.List;
 import java.util.ResourceBundle;
 
@@ -42,7 +44,18 @@ public class PasswordStrengthUtil {
 			return -1;
 		} else {
 			int numCharsToRate = Math.min(PW_TRUNC_LEN, password.length());
-			return zxcvbn.measure(password.subSequence(0, numCharsToRate), SANITIZED_INPUTS).getScore();
+			var truncated = password.subSequence(0, numCharsToRate);
+			try {
+				return zxcvbn.measure(truncated, SANITIZED_INPUTS).getScore();
+			} finally {
+				if (truncated instanceof Destroyable destroyable && truncated != password) {
+					try {
+						destroyable.destroy();
+					} catch (DestroyFailedException e) {
+						// best effort only
+					}
+				}
+			}
 		}
 	}
 
