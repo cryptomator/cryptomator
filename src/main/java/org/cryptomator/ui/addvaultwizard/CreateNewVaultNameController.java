@@ -23,6 +23,8 @@ import java.util.regex.Pattern;
 public class CreateNewVaultNameController implements FxController {
 
 	private static final Pattern VALID_NAME_PATTERN = Pattern.compile("[\\w -]+", Pattern.UNICODE_CHARACTER_CLASS);
+	private static final Pattern RESERVED_NAME_PATTERN = Pattern.compile("(CON|PRN|AUX|NUL|COM[1-9]|LPT[1-9])", Pattern.CASE_INSENSITIVE);
+	private static final int MAX_NAME_LENGTH = 255;
 
 	public TextField textField;
 	private final Stage window;
@@ -71,7 +73,14 @@ public class CreateNewVaultNameController implements FxController {
 	}
 
 	public boolean isValidVaultName() {
-		return vaultName.get() != null && VALID_NAME_PATTERN.matcher(vaultName.get().trim()).matches();
+		return vaultName.get() != null && isValidVaultName(vaultName.get());
 	}
 
+
+	static boolean isValidVaultName(String name) {
+		var trimmed = name.trim();
+		return trimmed.length() <= MAX_NAME_LENGTH //
+				&& VALID_NAME_PATTERN.matcher(trimmed).matches() //
+				&& !RESERVED_NAME_PATTERN.matcher(trimmed).matches(); // reserved device names cannot be used as folder names on Windows
+	}
 }
