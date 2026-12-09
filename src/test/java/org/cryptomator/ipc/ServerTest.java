@@ -4,6 +4,7 @@ import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.Timeout;
 import org.junit.jupiter.api.io.TempDir;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
@@ -56,6 +57,7 @@ public class ServerTest {
 
 	@ParameterizedTest(name = "length {0}")
 	@ValueSource(ints = {-1, Integer.MIN_VALUE, IpcMessage.MAX_PAYLOAD_LENGTH + 1, Integer.MAX_VALUE})
+	@Timeout(10)
 	public void testInvalidLengthDoesNotStopServer(int length) throws IOException, InterruptedException {
 		try (var bad = connect()) {
 			sendHeader(bad, IpcMessage.MessageType.REVEAL_RUNNING_APP.ordinal(), length);
@@ -66,6 +68,7 @@ public class ServerTest {
 	}
 
 	@Test
+	@Timeout(10)
 	public void testUnknownMessageTypeDoesNotStopServer() throws IOException, InterruptedException {
 		try (var bad = connect()) {
 			sendHeader(bad, 42, 0);
@@ -84,6 +87,7 @@ public class ServerTest {
 	}
 
 	@Test
+	@Timeout(10)
 	public void testIdleClientIsDisconnectedAfterTimeout() throws IOException {
 		try (var idle = connect()) {
 			var start = System.nanoTime();
