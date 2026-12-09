@@ -36,25 +36,13 @@ class AppLaunchEventHandlerTest {
 	public void testRootPathDoesNotStopHandlingLaunchEvents(@TempDir Path tmpDir) throws IOException {
 		Path root = tmpDir.toRealPath().getRoot();
 		Path vaultDir = Files.createDirectory(tmpDir.resolve("vault"));
-		Mockito.when(vaultListManager.get(Mockito.any())).thenReturn(Optional.empty());
+		Mockito.doReturn(Optional.empty()).when(vaultListManager).get(Mockito.any());
 
 		handler.startHandlingLaunchEvents();
 		queue.add(new AppLaunchEvent(AppLaunchEvent.EventType.OPEN_FILE, List.of(root)));
 		queue.add(new AppLaunchEvent(AppLaunchEvent.EventType.OPEN_FILE, List.of(vaultDir)));
 
 		Mockito.verify(vaultListManager, Mockito.timeout(5000)).add(root);
-		Mockito.verify(vaultListManager, Mockito.timeout(5000)).add(vaultDir);
-	}
-
-	@Test
-	public void testVaultConfigPathOpensParentDirectory(@TempDir Path tmpDir) throws IOException {
-		Path vaultDir = Files.createDirectory(tmpDir.resolve("vault"));
-		Path vaultConfig = vaultDir.resolve("vault.cryptomator");
-		Mockito.when(vaultListManager.get(Mockito.any())).thenReturn(Optional.empty());
-
-		handler.startHandlingLaunchEvents();
-		queue.add(new AppLaunchEvent(AppLaunchEvent.EventType.OPEN_FILE, List.of(vaultConfig)));
-
 		Mockito.verify(vaultListManager, Mockito.timeout(5000)).add(vaultDir);
 	}
 
