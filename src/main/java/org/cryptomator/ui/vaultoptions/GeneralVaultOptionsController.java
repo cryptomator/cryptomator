@@ -74,9 +74,16 @@ public class GeneralVaultOptionsController implements FxController {
 
 	/**
 	 * Shows the stored value again, because a clamped or rejected input leaves a different text in the field.
+	 * The converter passes the stored value through while doing so, since the bidirectional binding would otherwise
+	 * parse the rendered text and overwrite the setting (e.g. 90 stored seconds are shown as "1" minute).
 	 */
 	private void normalizeLockTime() {
-		lockTimeInMinutesTextField.setText(normalizedLockTimeText(idleTimeConverter, vault.getVaultSettings().autoLockIdleSeconds.get()));
+		idleTimeConverter.setPassThroughCurrentValue(true);
+		try {
+			lockTimeInMinutesTextField.setText(normalizedLockTimeText(idleTimeConverter, vault.getVaultSettings().autoLockIdleSeconds.get()));
+		} finally {
+			idleTimeConverter.setPassThroughCurrentValue(false);
+		}
 	}
 
 	static String normalizedLockTimeText(IdleTimeSecondsConverter converter, int storedSeconds) {
@@ -128,9 +135,22 @@ public class GeneralVaultOptionsController implements FxController {
 		static final int MAX_MINUTES = 7 * 24 * 60; // one week
 
 		private final IntSupplier currentSeconds;
+		private boolean passThroughCurrentValue = false;
 
 		IdleTimeSecondsConverter(IntSupplier currentSeconds) {
 			this.currentSeconds = currentSeconds;
+		}
+
+		/**
+		 * While enabled, {@link #fromString(String)} ignores its input and returns the stored value, which makes the
+		 * write of the bidirectional binding a no-op. Used while the text field is re-rendered programmatically.
+		 */
+		void setPassThroughCurrentValue(boolean passThroughCurrentValue) {
+			this.passThroughCurrentValue = passThroughCurrentValue;
+		}
+
+		boolean isPassThroughCurrentValue() {
+			return passThroughCurrentValue;
 		}
 
 		@Override
@@ -141,6 +161,9 @@ public class GeneralVaultOptionsController implements FxController {
 
 		@Override
 		public Number fromString(String string) {
+			if (passThroughCurrentValue) {
+				return currentSeconds.getAsInt(); // do not let re-rendering the text change the setting
+			}
 			try {
 				int minutes = Integer.parseInt(string);
 				return Math.clamp(minutes, MIN_MINUTES, MAX_MINUTES) * 60;
