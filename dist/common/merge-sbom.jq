@@ -1,5 +1,8 @@
 # Adds the components of hand-written CycloneDX fragments to an SBOM, as direct dependencies of its main component,
-# and sets Skymatic GmbH, the publisher of the release artifacts, as supplier.
+# and sets Skymatic GmbH, the publisher of the release artifacts, as supplier and as creator of the SBOM.
+#
+# The dependency graph from Maven is declared complete. For the fragments' components, it is declared unknown
+# what they depend on or contain.
 #
 # Usage: jq -s --arg uuid <random UUID> -f merge-sbom.jq <sbom> <fragment>...
 #
@@ -20,9 +23,17 @@ def expand_env:
 | .serialNumber = "urn:uuid:" + ($uuid | gsub("\\s"; "") | ascii_downcase)
 | .metadata.timestamp = (now | todate)
 | .metadata.supplier = {"name": "Skymatic GmbH", "url": ["https://skymatic.de"]}
+| .metadata.manufacturer = {"name": "Skymatic GmbH", "url": ["https://skymatic.de"]}
 | .metadata.component.publisher = "Skymatic GmbH"
 | .components = [.components[] | select(.["bom-ref"] | IN($dropped[]) | not)] + $added
 | .dependencies = [.dependencies[] | select(.ref | IN($dropped[]) | not) | .dependsOn = ((.dependsOn // []) - $dropped) | if .ref == $root then .dependsOn += [$added[]["bom-ref"]] else . end]
+| [.dependencies[].ref] as $described
+| .dependencies += [.components[]["bom-ref"] | select(IN($described[]) | not) | {"ref": ., "dependsOn": []}]
+| ([$sbom.compositions[]? | select(.aggregate == "unknown") | .dependencies[]] + [$added[]["bom-ref"]]) as $unknown
+| .compositions = [
+    {"aggregate": "complete", "dependencies": ([$root, .components[]["bom-ref"]] - $unknown)},
+    {"aggregate": "unknown", "dependencies": $unknown}
+  ]
 | [.components[]["bom-ref"]] as $refs
 | if ($refs | length) != ($refs | unique | length) then error("duplicate bom-ref in merged SBOM") else . end
 | if any(.dependencies[] | .ref, .dependsOn[]; IN($refs[], $root) | not) then error("dependency on unknown bom-ref in merged SBOM") else . end
