@@ -20,7 +20,8 @@ import javax.inject.Inject;
 import javax.inject.Singleton;
 import java.io.IOException;
 import java.io.InputStream;
-import java.io.OutputStream;
+import java.nio.ByteBuffer;
+import java.nio.channels.FileChannel;
 import java.nio.file.Files;
 import java.nio.file.NoSuchFileException;
 import java.nio.file.Path;
@@ -120,10 +121,15 @@ public class SettingsProvider implements Supplier<Settings> {
 		try {
 			Files.createDirectories(settingsPath.getParent());
 			Path tmpPath = settingsPath.resolveSibling(settingsPath.getFileName().toString() + ".tmp");
-			try (OutputStream out = Files.newOutputStream(tmpPath, StandardOpenOption.CREATE, StandardOpenOption.TRUNCATE_EXISTING, StandardOpenOption.WRITE)) {
-				var jsonObj = settings.serialized();
-				jsonObj.writtenByVersion = env.getAppVersionWithBuildNumber();
-				JSON.writerWithDefaultPrettyPrinter().writeValue(out, jsonObj);
+			var jsonObj = settings.serialized();
+			jsonObj.writtenByVersion = env.getAppVersionWithBuildNumber();
+			byte[] json = JSON.writerWithDefaultPrettyPrinter().writeValueAsBytes(jsonObj);
+			try (FileChannel ch = FileChannel.open(tmpPath, StandardOpenOption.CREATE, StandardOpenOption.TRUNCATE_EXISTING, StandardOpenOption.WRITE)) {
+				var buf = ByteBuffer.wrap(json);
+				while (buf.hasRemaining()) {
+					ch.write(buf);
+				}
+				ch.force(true); // flush to disk before the temp file replaces the settings file
 			}
 			Files.move(tmpPath, settingsPath, StandardCopyOption.REPLACE_EXISTING);
 			LOG.info("Settings saved to {}", settingsPath);
