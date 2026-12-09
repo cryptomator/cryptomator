@@ -153,10 +153,6 @@ Invoke-CommandWithExitCheck -Command `
     "--compress", "zip-0" #do not compress and use msi compression
     )
 
-### remove distrusted CA certificates from runtime
-Invoke-CommandWithExitCheck -Command `
-    "$Env:JAVA_HOME\bin\java" -Arguments @("$buildDir\..\common\RemoveDistrustedCaCerts.java", "runtime\lib\security\cacerts")
-
 ### add missing UTF-8.zh fontconfig sequences so the AWT tray menu can render Chinese (#1474)
 Invoke-CommandWithExitCheck -Command `
     "$Env:JAVA_HOME\bin\java" -Arguments @("$buildDir\AddChineseFontConfigSequences.java", "runtime")
@@ -170,6 +166,7 @@ if ($clean -and (Test-Path -Path $appPath)) {
 $javaOptions = @(
 "--java-options", "--enable-native-access=javafx.graphics,org.cryptomator.frontend.fuse,org.cryptomator.jfuse.win,org.cryptomator.integrations.win,org.cryptomator.desktop"
 "--java-options", "-Xss5m"
+"--java-options", "-XX:-UseBASE64Intrinsics"
 "--java-options", "-Xmx256m"
 "--java-options", "-Dcryptomator.appVersion=`"$semVerNo`""
 "--java-options", "-Dfile.encoding=`"utf-8`""
@@ -189,6 +186,10 @@ $javaOptions = @(
 "--java-options", "-Dcryptomator.buildNumber=`"msi-$revisionNo`""
 "--java-options", "-Dcryptomator.publishTimestamp=`"$publishTimestamp`""
 "--java-options", "-Dcryptomator.disableUpdateCheck=false"
+"--java-options", "-Dcryptomator.updateMechanism=org.cryptomator.windows.update.InstallerUpdateMechanism"
+"--java-options", "-Dcryptomator.integrationsWin.updateDurableIdentityEku=1.3.6.1.4.1.311.97.986645502.209118791.449271898.355477593"
+"--java-options", "-Dcryptomator.integrationsWin.updateRootCaThumbprint=F40042E2E5F7E8EF8189FED15519AECE42C3BFA2"
+"--java-options", "-Dcryptomator.integrationsWin.updateHelperName=`"$AppName-updater.exe`""
 "--java-options", "-Dcryptomator.hub.enableTrustOnFirstUse=true"
 )
 
@@ -198,7 +199,6 @@ $javaOptions = @(
 	--verbose `
 	--type app-image `
 	--runtime-image runtime `
-	--input ../../target/libs `
 	--module-path ../../target/mods `
 	--module $ModuleAndMainClass `
 	--dest . `
@@ -232,7 +232,29 @@ Copy-Item "contrib\*" -Destination "$AppName"
 attrib -r "$AppName\$AppName.exe"
 attrib -r "$AppName\${AppName} (Debug).exe"
 
+# download update helper (installed by resources/main.wxs as "$AppName-updater.exe")
+$updateHelperVersion = '0.2.0'
+$updateHelperArch = if ($Arm64) { 'arm64' } else { 'x64' }
+$updateHelperHashes = @{
+	'x64'   = '4fb5dcf649e25b221b4a55d59a84be216e6cda84a3afa1d0f11c592ae788c664' 
+	'arm64' = '07e0a899b9ca5a38522c17235aeee823704147f1e5253d10c1c9e95483e6c989'
+}
+$updateHelperUrl = "https://github.com/cryptomator/win-updater/releases/download/${updateHelperVersion}/win-updater-${updateHelperArch}.exe"
+$updateHelperPath = "$buildDir\resources\win-updater-${updateHelperArch}.exe"
+Write-Host "Downloading ${updateHelperUrl}..."
+Invoke-WebRequest $updateHelperUrl -OutFile $updateHelperPath # redirects are followed by default
+$computedHash = $(Get-FileHash -Path $updateHelperPath -Algorithm SHA256).Hash.ToLower()
+if ($computedHash -ne $updateHelperHashes[$updateHelperArch]) {
+	Write-Error -Category InvalidData -CategoryActivity "Data integrity check failed" -Message @"
+	Downloaded update helper does not match stored SHA256 checksum.
+	Expected: $($updateHelperHashes[$updateHelperArch])
+	Actual:   $computedHash
+"@
+	exit 1
+}
+
 # create .msi
+$Env:JP_UPDATE_HELPER = $updateHelperPath
 $Env:JP_WIXWIZARD_RESOURCES = "$buildDir\resources\"
 $Env:JP_WIXWIZARD_RESOURCES_PROPERTIES_FORMAT = "${Env:JP_WIXWIZARD_RESOURCES}".Replace('\', '\\');
 $Env:JP_WIXHELPER_DIR = ""
@@ -275,8 +297,8 @@ Invoke-CommandWithExitCheck -Command `
 	"-Dlicense.failOnMissing=true")
 
 # download Winfsp
-$winfspMsiUrl= 'https://github.com/winfsp/winfsp/releases/download/v2.1/winfsp-2.1.25156.msi'
-$winfspMsiHash = '073A70E00F77423E34BED98B86E600DEF93393BA5822204FAC57A29324DB9F7A'
+$winfspMsiUrl= 'https://github.com/winfsp/winfsp/releases/download/v2.2/winfsp-2.2.26323.msi'
+$winfspMsiHash = '36CE01F9EEDBBE6842B7FB4BEDC79D7D4F71983E8ACEB6877B46A07B331C7E19'
 Write-Host "Downloading ${winfspMsiUrl}..."
 Invoke-WebRequest $winfspMsiUrl -OutFile ".\bundle\resources\winfsp.msi" # redirects are followed by default
 $computedHash = $(Get-FileHash -Path '.\bundle\resources\winfsp.msi' -Algorithm SHA256).Hash
@@ -290,9 +312,19 @@ if (! $computedHash.Equals($winfspMsiHash)) {
 }
 
 # download legacy-winfsp uninstaller
-$winfspUninstaller= 'https://github.com/cryptomator/winfsp-uninstaller/releases/latest/download/winfsp-uninstaller.exe'
-Write-Host "Downloading ${winfspUninstaller}..."
-Invoke-WebRequest $winfspUninstaller -OutFile ".\bundle\resources\winfsp-uninstaller.exe" # redirects are followed by default
+$winfspUninstallerUrl = 'https://github.com/cryptomator/winfsp-uninstaller/releases/download/1.0.0/winfsp-uninstaller.exe'
+$winfspUninstallerHash = '34464ff2ffa4e609cbf12f4491ac7e2de4a1faf8b028db1745c9d0fb17976bc9'
+Write-Host "Downloading ${winfspUninstallerUrl}..."
+Invoke-WebRequest $winfspUninstallerUrl -OutFile ".\bundle\resources\winfsp-uninstaller.exe" # redirects are followed by default
+$computedHash = $(Get-FileHash -Path '.\bundle\resources\winfsp-uninstaller.exe' -Algorithm SHA256).Hash.ToLower()
+if ($computedHash -ne $winfspUninstallerHash) {
+	Write-Error -Category InvalidData -CategoryActivity "Data integrity check failed" -Message @"
+	Downloaded WinFsp uninstaller does not match stored SHA256 checksum.
+	Expected: $winfspUninstallerHash
+	Actual:   $computedHash
+"@
+	exit 1
+}
 
 # copy MSI to bundle resources
 Copy-Item ".\installer\$AppName-*.msi" -Destination ".\bundle\resources\$AppName.msi" -Force

@@ -55,7 +55,6 @@ on:
       - '.github/workflows/appimage.yml'
       - 'dist/linux/appimage/**'
       - 'dist/linux/common/**'
-      - 'dist/common/**'
       - 'dist/linux/resources/**'
 
 permissions:
@@ -63,7 +62,7 @@ permissions:
 
 env:
   JAVA_DIST: 'temurin'
-  JAVA_VERSION: '27.0.1+0'
+  JAVA_VERSION: '27.0.1+1.4'
   VERSION_NUM: ${{ inputs.semVerNum || '99.99.99'}}
   REVISION_NUM: ${{ inputs.revisionNum || '0' }}
   VERSION_SUFFIX: ${{ inputs.semVerSuffix || ''}}
@@ -92,7 +91,7 @@ jobs:
         with:
           persist-credentials: false
       - name: Setup Java
-        uses: actions/setup-java@77dd5b2ce225ea11469928ac317850245a74ae78 # v6.2.0
+        uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
         with:
           distribution: ${{ env.JAVA_DIST }}
           java-version: ${{ env.JAVA_VERSION }}
@@ -149,15 +148,12 @@ jobs:
           --compress zip-0
         env:
           JMOD_PATHS: ${{ steps.jep-493-check.outputs.jmod_paths }}
-      - name: Remove distrusted CA certificates from runtime
-        run: ${JAVA_HOME}/bin/java dist/common/RemoveDistrustedCaCerts.java runtime/lib/security/cacerts
       - name: Run jpackage
         run: >
           ${JAVA_HOME}/bin/jpackage
           --verbose
           --type app-image
           --runtime-image runtime
-          --input target/libs
           --module-path target/mods
           --module org.cryptomator.desktop/org.cryptomator.launcher.Cryptomator
           --dest appdir
@@ -168,6 +164,7 @@ jobs:
           --java-options "--enable-preview"
           --java-options "--enable-native-access=javafx.graphics,org.cryptomator.frontend.fuse,org.cryptomator.jfuse.linux.amd64,org.cryptomator.jfuse.linux.aarch64,org.purejava.appindicator"
           --java-options "-Xss5m"
+          --java-options "-XX:-UseBASE64Intrinsics"
           --java-options "-Xmx256m"
           --java-options "-Dcryptomator.appVersion=\"${VERSION_NUM}${VERSION_SUFFIX}\""
           --java-options "-Dfile.encoding=\"utf-8\""

@@ -15,22 +15,31 @@ Changes to prior versions can be found on the [Github release page](https://gith
 
 ### Added
 * Added FSKit as a volume type on Apple silicon Macs running macOS 27 or later ([#4339](https://github.com/cryptomator/cryptomator/pull/4339))
+* Built-in updater on Windows. Installations managed by package managers can opt out by passing the installer property `INSTALLTYPE` (e.g. `INSTALLTYPE=winget`)
+* Warning when changes to an open file could not be saved because the file was changed elsewhere, for example through sync or on another device. It appears as a notification and in the event view ([cryptomator/cryptofs#385](https://github.com/cryptomator/cryptofs/pull/385), [#4404](https://github.com/cryptomator/cryptomator/pull/4404))
+* Post-quantum hybrid key exchange for TLS 1.3: connections to servers like Cryptomator Hub are protected against "harvest now, decrypt later" attacks by future quantum computers, if the server supports it ([JEP 527](https://openjdk.org/jeps/527))
 
 ### Changed
 * macOS: The tray menu is now a native menu bar item instead of being rendered via AWT ([#4393](https://github.com/cryptomator/cryptomator/pull/4393))
 * Touch ID: Fall back to the device password when biometrics are unavailable
 * Improved write performance ([cryptomator/cryptofs#370](https://github.com/cryptomator/cryptofs/pull/370))
-* Updated to JDK 27 ([#4379](https://github.com/cryptomator/cryptomator/pull/4379))
+* Updated to JDK 27 ([#4379](https://github.com/cryptomator/cryptomator/pull/4379), [#4414](https://github.com/cryptomator/cryptomator/pull/4414))
+* Windows: Updated bundled WinFsp to version 2.2
 * Updated dependencies:
-  - `org.cryptomator:cryptofs` from 2.11.1 to 2.12.0
-  - `org.cryptomator:fuse-nio-adapter` from 7.0.0 to 7.0.1
+  - `org.cryptomator:cryptofs` from 2.11.1 to 2.13.0
+  - `org.cryptomator:fuse-nio-adapter` from 7.0.0 to 7.1.0
   - `org.cryptomator:integrations-api` from 1.10.0 to 1.10.1
-  - `org.cryptomator:integrations-mac` from 1.5.1 to 1.7.0
-  - `org.cryptomator:integrations-win` from 1.6.2 to 1.7.0
-  - `ch.qos.logback:logback-core` from 1.6.5 to 1.6.6
-  - `ch.qos.logback:logback-classic` from 1.6.5 to 1.6.6
-  - `com.nimbusds:nimbus-jose-jwt` from 10.5 to 10.10
+  - `org.cryptomator:integrations-mac` from 1.5.1 to 1.7.1
+  - `org.cryptomator:integrations-win` from 1.6.2 to 1.8.0
+  - `org.cryptomator:webdav-nio-adapter` from 3.0.3 to 4.0.0-beta1
+  - `org.cryptomator:webdav-nio-adapter-servlet` from 1.2.15 to 2.0.0
+  - `ch.qos.logback:logback-core` from 1.6.5 to 1.6.8
+  - `ch.qos.logback:logback-classic` from 1.6.5 to 1.6.8
+  - `com.nimbusds:nimbus-jose-jwt` from 10.5 to 10.11
   - `org.apache.commons:commons-lang3` from 3.21.0 to 3.22.0
+  - `com.fasterxml.jackson.core:jackson-databind` from 2.21.8 to 2.21.9
+  - `com.fasterxml.jackson.datatype:jackson-datatype-jsr310` from 2.21.8 to 2.21.9
+  - `com.google.dagger:dagger` from 2.60.1 to 2.61
 
 ### Fixed
 * Fixed files with long names becoming undecryptable when moved while open, or when replacing an open file ([cryptomator/cryptofs#374](https://github.com/cryptomator/cryptofs/pull/374))
@@ -41,9 +50,21 @@ Changes to prior versions can be found on the [Github release page](https://gith
 * Fixed a vault showing as locked while unlocked when the tray menu was opened during its unlock ([#4339](https://github.com/cryptomator/cryptomator/pull/4339))
 * Fixed an error window ("Vault not locked." or "Vault not unlocked.") appearing when a vault was unlocked or locked twice in quick succession, for example from a stale tray menu ([#4339](https://github.com/cryptomator/cryptomator/pull/4339))
 * Fixed a custom mount point not being restored when closing the vault's volume failed during lock ([#4339](https://github.com/cryptomator/cryptomator/pull/4339))
+* Fixed a notification showing the text and button of an earlier, already dismissed notification ([#4404](https://github.com/cryptomator/cryptomator/pull/4404))
+* Fixed the "file in use" notification still showing the file name and the other user after the vault was locked ([#4404](https://github.com/cryptomator/cryptomator/pull/4404))
+* Fixed the event view naming files with long names or symbolic links "contents.c9r" or "symlink.c9r" when they failed to decrypt ([#4404](https://github.com/cryptomator/cryptomator/pull/4404))
+* Fixed the "Visit Download Page" button in the update preferences doing nothing while a vault was unlocked ([#4400](https://github.com/cryptomator/cryptomator/issues/4400))
+* Fixed restoring the vault config or masterkey from a backup following a symbolic link ([#4411](https://github.com/cryptomator/cryptomator/pull/4411))
 * macOS: Fixed clicking a vault entry in the tray menu closing the menu instead of opening its submenu ([#1977](https://github.com/cryptomator/cryptomator/issues/1977))
+* macOS: Keep creation date when copying files into vaults using Fuse-T ([#2700](https://github.com/cryptomator/cryptomator/issues/2700))
 * Windows: Fixed possible app crash when locking a vault mounted with WinFsp ([cryptomator/jfuse#176](https://github.com/cryptomator/jfuse/issues/176))
 * Windows: Fixed Chinese text in the tray menu being shown as squares ([#4384](https://github.com/cryptomator/cryptomator/pull/4384))
+* Windows: Fixed a `reg.exe` in the working directory being run instead of the system's one when looking up OneDrive locations
+
+
+## [1.19.7](https://github.com/cryptomator/cryptomator/releases/1.19.7) - 2026-11-18
+### Security
+* Disabled the JVM's Base64 intrinsics (`-XX:-UseBASE64Intrinsics`), removing the attack surface for CVE-2026-114938 (Java4Shell)
 
 
 ## [1.19.6](https://github.com/cryptomator/cryptomator/releases/1.19.6) - 2026-10-31

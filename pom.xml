@@ -28,54 +28,49 @@
 		<project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
 		<project.jdk.version>27</project.jdk.version>
 
-		<!-- Group IDs of jars that need to stay on the class path for now -->
-		<!-- remove them, as soon they got modularized or support is dropped (i.e., WebDAV) -->
-		<nonModularGroupIds>org.ow2.asm,org.apache.jackrabbit,org.apache.httpcomponents</nonModularGroupIds>
-
 		<!-- cryptomator dependencies -->
-		<cryptomator.cryptofs.version>2.12.0</cryptomator.cryptofs.version>
+		<cryptomator.cryptofs.version>2.13.0</cryptomator.cryptofs.version>
 		<cryptomator.cryptolib.version>2.4.0</cryptomator.cryptolib.version>
 		<cryptomator.integrations.version>1.10.1</cryptomator.integrations.version>
-		<cryptomator.integrations.win.version>1.7.0</cryptomator.integrations.win.version>
-		<cryptomator.integrations.mac.version>1.7.0</cryptomator.integrations.mac.version>
+		<cryptomator.integrations.win.version>1.8.0</cryptomator.integrations.win.version>
+		<cryptomator.integrations.mac.version>1.7.1</cryptomator.integrations.mac.version>
 		<cryptomator.integrations.linux.version>1.8.0</cryptomator.integrations.linux.version>
-		<cryptomator.fuse.version>7.0.1</cryptomator.fuse.version>
+		<cryptomator.fuse.version>7.1.0</cryptomator.fuse.version>
 		<!-- on every bump, check the entitlements and provisioning profiles in dist/mac against the README of fskit-nio-adapter at that tag. Also run MounterTest on a Mac, because CI never runs its check that the adapter class Mounter matches by name still exists -->
-		<cryptomator.fskit.version>0.5.1</cryptomator.fskit.version>
+		<cryptomator.fskit.version>0.6.0</cryptomator.fskit.version>
 
-		<cryptomator.webdav.version>3.0.3</cryptomator.webdav.version>
-		<cryptomator.webdav-servlet.version>1.2.15</cryptomator.webdav-servlet.version>
+		<cryptomator.webdav.version>4.0.0-beta1</cryptomator.webdav.version>
 
 		<!-- 3rd party dependencies -->
 		<caffeine.version>3.3.1</caffeine.version>
 		<commons-lang3.version>3.22.0</commons-lang3.version>
-		<dagger.version>2.60.1</dagger.version>
+		<dagger.version>2.61</dagger.version>
 		<easybind.version>2.2</easybind.version>
-		<jackson.version>2.21.8</jackson.version>
+		<jackson.version>2.21.9</jackson.version>
 		<javafx.version>25.0.5</javafx.version>
 		<jwt.version>4.6.2</jwt.version>
-		<nimbus-jose.version>10.10</nimbus-jose.version>
-		<logback.version>1.6.6</logback.version>
+		<nimbus-jose.version>10.11</nimbus-jose.version>
+		<logback.version>1.6.8</logback.version>
 		<slf4j.version>2.0.20</slf4j.version>
 		<tinyoauth2.version>0.8.1</tinyoauth2.version>
 		<zxcvbn.version>1.9.0</zxcvbn.version>
 
 		<!-- test dependencies -->
 		<junit.jupiter.version>6.1.3</junit.jupiter.version>
-		<mockito.version>5.24.0</mockito.version>
+		<mockito.version>5.25.0</mockito.version>
 		<hamcrest.version>3.0</hamcrest.version>
 
 		<!-- build-time dependencies -->
 		<jetbrains.annotations.version>26.1.0</jetbrains.annotations.version>
 		<dependency-check.version>13.0.0</dependency-check.version>
 		<jacoco.version>0.8.16</jacoco.version>
-		<license-generator.version>2.9.0</license-generator.version>
+		<license-generator.version>2.10.0</license-generator.version>
 		<mvn-compiler.version>3.16.0</mvn-compiler.version>
 		<mvn-resources.version>3.5.0</mvn-resources.version>
 		<mvn-dependency.version>3.11.0</mvn-dependency.version>
 		<mvn-surefire.version>3.6.1</mvn-surefire.version>
 		<mvn-jar.version>3.5.1</mvn-jar.version>
-		<mvn-exec.version>3.7.0</mvn-exec.version>
+		<mvn-exec.version>3.8.0</mvn-exec.version>
 
 		<!-- Property used by surefire to determine jacoco engine -->
 		<surefire.jacoco.args></surefire.jacoco.args>
@@ -103,11 +98,6 @@
 
 	<dependencies>
 		<!-- Cryptomator Libs -->
-		<dependency>
-			<groupId>org.cryptomator</groupId>
-			<artifactId>webdav-nio-adapter-servlet</artifactId>
-			<version>${cryptomator.webdav-servlet.version}</version>
-		</dependency>
 		<dependency>
 			<groupId>org.cryptomator</groupId>
 			<artifactId>cryptolib</artifactId>
@@ -393,7 +383,7 @@
 							<goal>properties</goal>
 						</goals>
 					</execution>
-					<!-- sort jars into two buckets (classpath and modulepath). exclude openjfx, which gets jlinked separately -->
+					<!-- copy jars to the module path. exclude openjfx, which gets jlinked separately -->
 					<execution>
 						<id>copy-mods</id>
 						<phase>prepare-package</phase>
@@ -403,19 +393,7 @@
 						<configuration>
 							<includeScope>runtime</includeScope>
 							<outputDirectory>${project.build.directory}/mods</outputDirectory>
-							<excludeGroupIds>org.openjfx,${nonModularGroupIds}</excludeGroupIds>
-						</configuration>
-					</execution>
-					<execution>
-						<id>copy-libs</id>
-						<phase>prepare-package</phase>
-						<goals>
-							<goal>copy-dependencies</goal>
-						</goals>
-						<configuration>
-							<includeScope>runtime</includeScope>
-							<outputDirectory>${project.build.directory}/libs</outputDirectory>
-							<includeGroupIds>${nonModularGroupIds}</includeGroupIds>
+							<excludeGroupIds>org.openjfx</excludeGroupIds>
 						</configuration>
 					</execution>
 					<execution>
@@ -660,7 +638,6 @@
 						<groupId>org.apache.maven.plugins</groupId>
 						<artifactId>maven-dependency-plugin</artifactId>
 						<executions>
-							<!-- same split into module path and class path as the copy-mods/copy-libs executions used for packaging -->
 							<execution>
 								<id>build-run-modulepath</id>
 								<phase>validate</phase>
@@ -669,20 +646,7 @@
 								</goals>
 								<configuration>
 									<includeScope>runtime</includeScope>
-									<excludeGroupIds>${nonModularGroupIds}</excludeGroupIds>
 									<outputProperty>run.modulePath</outputProperty>
-								</configuration>
-							</execution>
-							<execution>
-								<id>build-run-classpath</id>
-								<phase>validate</phase>
-								<goals>
-									<goal>build-classpath</goal>
-								</goals>
-								<configuration>
-									<includeScope>runtime</includeScope>
-									<includeGroupIds>${nonModularGroupIds}</includeGroupIds>
-									<outputProperty>run.classPath</outputProperty>
 								</configuration>
 							</execution>
 						</executions>
@@ -692,7 +656,7 @@
 						<artifactId>exec-maven-plugin</artifactId>
 						<configuration>
 							<executable>${java.home}/bin/java</executable>
-							<commandlineArgs>--module-path "${project.build.outputDirectory}${path.separator}${run.modulePath}" --class-path "${run.classPath}" ${run.jvmArgs} --module org.cryptomator.desktop/org.cryptomator.launcher.Cryptomator</commandlineArgs>
+							<commandlineArgs>--module-path "${project.build.outputDirectory}${path.separator}${run.modulePath}" ${run.jvmArgs} --module org.cryptomator.desktop/org.cryptomator.launcher.Cryptomator</commandlineArgs>
 						</configuration>
 					</plugin>
 				</plugins>
