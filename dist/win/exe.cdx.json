@@ -6,6 +6,9 @@
     {
       "type": "application",
       "bom-ref": "winfsp",
+      "manufacturer": {
+        "url": ["https://winfsp.dev"]
+      },
       "name": "winfsp",
       "version": "${WINFSP_VERSION}",
       "description": "WinFsp installer, bundled with the Cryptomator installer",
@@ -41,6 +44,9 @@
       "supplier": {
         "name": "Skymatic GmbH"
       },
+      "manufacturer": {
+        "url": ["https://github.com/cryptomator/winfsp-uninstaller"]
+      },
       "name": "winfsp-uninstaller",
       "version": "${WINFSP_UNINSTALLER_VERSION}",
       "description": "Removes outdated WinFsp versions",
@@ -66,6 +72,9 @@
     {
       "type": "application",
       "bom-ref": "wix-burn",
+      "manufacturer": {
+        "url": ["https://wixtoolset.org"]
+      },
       "name": "wix",
       "version": "${WIX_VERSION}",
       "description": "Burn engine of the WiX Toolset, runs the bundle installer",
@@ -82,6 +91,9 @@
     {
       "type": "library",
       "bom-ref": "wix-bootstrapper-applications",
+      "manufacturer": {
+        "url": ["https://wixtoolset.org"]
+      },
       "name": "WixToolset.BootstrapperApplications.wixext",
       "version": "${WIX_VERSION}",
       "description": "WiX standard bootstrapper application, the user interface of the bundle installer",

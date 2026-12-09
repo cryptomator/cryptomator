@@ -9,6 +9,9 @@
       "supplier": {
         "name": "Skymatic GmbH"
       },
+      "manufacturer": {
+        "url": ["https://github.com/cryptomator/win-updater"]
+      },
       "name": "win-updater",
       "version": "${UPDATE_HELPER_VERSION}",
       "description": "Update helper, installed next to the app",
@@ -37,6 +40,9 @@
     {
       "type": "library",
       "bom-ref": "wix-util-extension",
+      "manufacturer": {
+        "url": ["https://wixtoolset.org"]
+      },
       "name": "WixToolset.Util.wixext",
       "version": "${WIX_VERSION}",
       "description": "WiX Toolset Util extension, provides the custom actions of the installer",

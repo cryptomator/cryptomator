@@ -4,6 +4,8 @@
 # The dependency graph from Maven is declared complete. For the fragments' components, it is declared unknown
 # what they depend on or contain.
 #
+# Components without a manufacturer get the URL of their website, if they have one, as manufacturer.
+#
 # Usage: jq -s --arg uuid <random UUID> -f merge-sbom.jq <sbom> <fragment>...
 #
 # In fragments, ${NAME} in any string is replaced by the value of the environment variable NAME.
@@ -12,6 +14,9 @@
 
 def expand_env:
   walk(if type == "string" then gsub("\\$\\{(?<name>[A-Za-z0-9_]+)\\}"; $ENV[.name] // error("environment variable \(.name) is not set")) else . end);
+
+def add_manufacturer:
+  if .manufacturer == null then (first(.externalReferences[]? | select(.type == "website") | .url) as $url | .manufacturer = {"url": [$url]}) // . else . end;
 
 .[0] as $sbom
 | [.[1:][] | expand_env] as $fragments
@@ -26,6 +31,8 @@ def expand_env:
 | .metadata.manufacturer = {"name": "Skymatic GmbH", "url": ["https://skymatic.de"]}
 | .metadata.component.publisher = "Skymatic GmbH"
 | .components = [.components[] | select(.["bom-ref"] | IN($dropped[]) | not)] + $added
+| .metadata.component |= add_manufacturer
+| .components |= map(add_manufacturer)
 | .dependencies = [.dependencies[] | select(.ref | IN($dropped[]) | not) | .dependsOn = ((.dependsOn // []) - $dropped) | if .ref == $root then .dependsOn += [$added[]["bom-ref"]] else . end]
 | [.dependencies[].ref] as $described
 | .dependencies += [.components[]["bom-ref"] | select(IN($described[]) | not) | {"ref": ., "dependsOn": []}]

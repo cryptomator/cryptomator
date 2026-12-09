@@ -15,6 +15,9 @@
       "supplier": {
         "name": "${IMPLEMENTOR}"
       },
+      "manufacturer": {
+        "url": ["https://openjdk.org"]
+      },
       "name": "openjdk",
       "version": "${JAVA_RUNTIME_VERSION}",
       "description": "Java runtime created with jlink from ${IMPLEMENTOR_VERSION}",
@@ -37,6 +40,9 @@
       "bom-ref": "javafx-base",
       "supplier": {
         "name": "Gluon"
+      },
+      "manufacturer": {
+        "url": ["https://openjfx.io"]
       },
       "group": "org.openjfx",
       "name": "javafx-base",
@@ -62,6 +68,9 @@
       "supplier": {
         "name": "Gluon"
       },
+      "manufacturer": {
+        "url": ["https://openjfx.io"]
+      },
       "group": "org.openjfx",
       "name": "javafx-graphics",
       "version": "${JAVAFX_VERSION}",
@@ -86,6 +95,9 @@
       "supplier": {
         "name": "Gluon"
       },
+      "manufacturer": {
+        "url": ["https://openjfx.io"]
+      },
       "group": "org.openjfx",
       "name": "javafx-controls",
       "version": "${JAVAFX_VERSION}",
@@ -109,6 +121,9 @@
       "bom-ref": "javafx-fxml",
       "supplier": {
         "name": "Gluon"
+      },
+      "manufacturer": {
+        "url": ["https://openjfx.io"]
       },
       "group": "org.openjfx",
       "name": "javafx-fxml",

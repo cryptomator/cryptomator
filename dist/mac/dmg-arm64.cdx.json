@@ -9,6 +9,9 @@
       "supplier": {
         "name": "Skymatic GmbH"
       },
+      "manufacturer": {
+        "url": ["https://github.com/cryptomator/fskit-nio-adapter"]
+      },
       "group": "org.cryptomator",
       "name": "fskit-nio-adapter",
       "version": "${FSKIT_VERSION}",
