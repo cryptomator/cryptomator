@@ -18,6 +18,7 @@ import javafx.scene.control.TextFormatter;
 import javafx.stage.Stage;
 import javafx.util.StringConverter;
 import java.util.ResourceBundle;
+import java.util.function.IntSupplier;
 
 @VaultOptionsScoped
 public class GeneralVaultOptionsController implements FxController {
@@ -53,7 +54,7 @@ public class GeneralVaultOptionsController implements FxController {
 		actionAfterUnlockChoiceBox.valueProperty().bindBidirectional(vault.getVaultSettings().actionAfterUnlock);
 		actionAfterUnlockChoiceBox.setConverter(new WhenUnlockedConverter(resourceBundle));
 		lockAfterTimeCheckbox.selectedProperty().bindBidirectional(vault.getVaultSettings().autoLockWhenIdle);
-		Bindings.bindBidirectional(lockTimeInMinutesTextField.textProperty(), vault.getVaultSettings().autoLockIdleSeconds, new IdleTimeSecondsConverter());
+		Bindings.bindBidirectional(lockTimeInMinutesTextField.textProperty(), vault.getVaultSettings().autoLockIdleSeconds, new IdleTimeSecondsConverter(vault.getVaultSettings().autoLockIdleSeconds::get));
 	}
 
 	private void trimVaultNameOnFocusLoss(Observable observable, Boolean wasFocussed, Boolean isFocussed) {
@@ -95,7 +96,16 @@ public class GeneralVaultOptionsController implements FxController {
 		}
 	}
 
-	private static class IdleTimeSecondsConverter extends StringConverter<Number> {
+	static class IdleTimeSecondsConverter extends StringConverter<Number> {
+
+		static final int MIN_MINUTES = 1;
+		static final int MAX_MINUTES = 7 * 24 * 60; // one week
+
+		private final IntSupplier currentSeconds;
+
+		IdleTimeSecondsConverter(IntSupplier currentSeconds) {
+			this.currentSeconds = currentSeconds;
+		}
 
 		@Override
 		public String toString(Number seconds) {
@@ -106,10 +116,10 @@ public class GeneralVaultOptionsController implements FxController {
 		@Override
 		public Number fromString(String string) {
 			try {
-				int minutes = Integer.valueOf(string);
-				return minutes * 60;
+				int minutes = Integer.parseInt(string);
+				return Math.clamp(minutes, MIN_MINUTES, MAX_MINUTES) * 60;
 			} catch (NumberFormatException e) {
-				return 0;
+				return currentSeconds.getAsInt(); // keep the previous value, e.g. while the field is empty or out of int range
 			}
 		}
 	}
