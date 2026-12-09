@@ -72,7 +72,8 @@ class AppLaunchEventHandler {
 
 	// TODO deduplicate MainWindowController...
 	private void openPotentialVault(Path path) {
-		Path potentialVaultPath = path.getFileName().toString().endsWith(CRYPTOMATOR_FILENAME_EXT) ? path.getParent() : path;
+		Path fileName = path.getFileName(); // null for root paths
+		Path potentialVaultPath = fileName != null && fileName.toString().endsWith(CRYPTOMATOR_FILENAME_EXT) ? path.getParent() : path;
 		Optional<Vault> existing = vaultListManager.get(potentialVaultPath.normalize().toAbsolutePath());
 		if (existing.isPresent()) {
 			Platform.runLater(() -> {
