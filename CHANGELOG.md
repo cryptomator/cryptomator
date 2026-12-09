@@ -33,10 +33,13 @@ Changes to prior versions can be found on the [Github release page](https://gith
   - `org.cryptomator:integrations-win` from 1.6.2 to 1.8.0
   - `org.cryptomator:webdav-nio-adapter` from 3.0.3 to 4.0.0-beta1
   - `org.cryptomator:webdav-nio-adapter-servlet` from 1.2.15 to 2.0.0
-  - `ch.qos.logback:logback-core` from 1.6.5 to 1.6.6
-  - `ch.qos.logback:logback-classic` from 1.6.5 to 1.6.6
-  - `com.nimbusds:nimbus-jose-jwt` from 10.5 to 10.10
+  - `ch.qos.logback:logback-core` from 1.6.5 to 1.6.8
+  - `ch.qos.logback:logback-classic` from 1.6.5 to 1.6.8
+  - `com.nimbusds:nimbus-jose-jwt` from 10.5 to 10.11
   - `org.apache.commons:commons-lang3` from 3.21.0 to 3.22.0
+  - `com.fasterxml.jackson.core:jackson-databind` from 2.21.8 to 2.21.9
+  - `com.fasterxml.jackson.datatype:jackson-datatype-jsr310` from 2.21.8 to 2.21.9
+  - `com.google.dagger:dagger` from 2.60.1 to 2.61
 
 ### Fixed
 * Fixed files with long names becoming undecryptable when moved while open, or when replacing an open file ([cryptomator/cryptofs#374](https://github.com/cryptomator/cryptofs/pull/374))
@@ -51,10 +54,12 @@ Changes to prior versions can be found on the [Github release page](https://gith
 * Fixed the "file in use" notification still showing the file name and the other user after the vault was locked ([#4404](https://github.com/cryptomator/cryptomator/pull/4404))
 * Fixed the event view naming files with long names or symbolic links "contents.c9r" or "symlink.c9r" when they failed to decrypt ([#4404](https://github.com/cryptomator/cryptomator/pull/4404))
 * Fixed the "Visit Download Page" button in the update preferences doing nothing while a vault was unlocked ([#4400](https://github.com/cryptomator/cryptomator/issues/4400))
+* Fixed restoring the vault config or masterkey from a backup following a symbolic link ([#4411](https://github.com/cryptomator/cryptomator/pull/4411))
 * macOS: Fixed clicking a vault entry in the tray menu closing the menu instead of opening its submenu ([#1977](https://github.com/cryptomator/cryptomator/issues/1977))
 * macOS: Keep creation date when copying files into vaults using Fuse-T ([#2700](https://github.com/cryptomator/cryptomator/issues/2700))
 * Windows: Fixed possible app crash when locking a vault mounted with WinFsp ([cryptomator/jfuse#176](https://github.com/cryptomator/jfuse/issues/176))
 * Windows: Fixed Chinese text in the tray menu being shown as squares ([#4384](https://github.com/cryptomator/cryptomator/pull/4384))
+* Windows: Fixed a `reg.exe` in the working directory being run instead of the system's one when looking up OneDrive locations
 
 
 ## [1.19.7](https://github.com/cryptomator/cryptomator/releases/1.19.7) - 2026-11-18
