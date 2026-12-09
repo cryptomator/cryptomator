@@ -68,7 +68,6 @@ build() {
   "$JAVA_HOME/bin/jpackage" \
     --type app-image \
     --runtime-image runtime \
-    --input libs \
     --module-path mods \
     --module org.cryptomator.desktop/org.cryptomator.launcher.Cryptomator \
     --dest . \
