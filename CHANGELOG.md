@@ -62,6 +62,7 @@ Changes to prior versions can be found on the [Github release page](https://gith
 * Windows: Fixed possible app crash when locking a vault mounted with WinFsp ([cryptomator/jfuse#176](https://github.com/cryptomator/jfuse/issues/176))
 * Windows: Fixed Chinese text in the tray menu being shown as squares ([#4384](https://github.com/cryptomator/cryptomator/pull/4384))
 * Windows: Fixed a `reg.exe` in the working directory being run instead of the system's one when looking up OneDrive locations
+* Windows: Fixed the vault wizard accepting reserved device names such as `CON` or `NUL` as vault name ([#4427](https://github.com/cryptomator/cryptomator/pull/4427))
 * Windows: Fixed the installer silently skipping its configuration steps (WebDAV loopback alias, disabling the update check) when installing to a drive other than the system drive ([#4422](https://github.com/cryptomator/cryptomator/pull/4422))
 
 
