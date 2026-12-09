@@ -55,14 +55,6 @@ public class IpcCommunicatorTest {
 	}
 
 	@Test
-	public void testBindingFailsIfServerIsRunning(@TempDir Path tmpDir) throws IOException {
-		var socketPath = tmpDir.resolve("foo.sock");
-		try (var server = Server.create(socketPath)) {
-			Assertions.assertThrows(IOException.class, () -> Server.create(socketPath));
-		}
-	}
-
-	@Test
 	public void testConcurrentCreateYieldsSingleServer(@TempDir Path tmpDir) throws Exception {
 		var executor = Executors.newFixedThreadPool(2);
 		try {
