@@ -36,6 +36,8 @@ public class GeneralVaultOptionsController implements FxController {
 	public CheckBox lockAfterTimeCheckbox;
 	public NumericTextField lockTimeInMinutesTextField;
 
+	private IdleTimeSecondsConverter idleTimeConverter;
+
 	@Inject
 	GeneralVaultOptionsController(@VaultOptionsWindow Stage window, @VaultOptionsWindow Vault vault, HealthCheckComponent.Builder healthCheckWindow, ResourceBundle resourceBundle) {
 		this.window = window;
@@ -54,7 +56,31 @@ public class GeneralVaultOptionsController implements FxController {
 		actionAfterUnlockChoiceBox.valueProperty().bindBidirectional(vault.getVaultSettings().actionAfterUnlock);
 		actionAfterUnlockChoiceBox.setConverter(new WhenUnlockedConverter(resourceBundle));
 		lockAfterTimeCheckbox.selectedProperty().bindBidirectional(vault.getVaultSettings().autoLockWhenIdle);
-		Bindings.bindBidirectional(lockTimeInMinutesTextField.textProperty(), vault.getVaultSettings().autoLockIdleSeconds, new IdleTimeSecondsConverter(vault.getVaultSettings().autoLockIdleSeconds::get));
+		this.idleTimeConverter = new IdleTimeSecondsConverter(vault.getVaultSettings().autoLockIdleSeconds::get);
+		Bindings.bindBidirectional(lockTimeInMinutesTextField.textProperty(), vault.getVaultSettings().autoLockIdleSeconds, idleTimeConverter);
+		lockTimeInMinutesTextField.focusedProperty().addListener(this::normalizeLockTimeOnFocusLoss);
+		lockTimeInMinutesTextField.setOnAction(this::normalizeLockTimeOnAction);
+	}
+
+	private void normalizeLockTimeOnFocusLoss(Observable observable, Boolean wasFocussed, Boolean isFocussed) {
+		if (!isFocussed) {
+			normalizeLockTime();
+		}
+	}
+
+	private void normalizeLockTimeOnAction(ActionEvent event) {
+		normalizeLockTime();
+	}
+
+	/**
+	 * Shows the stored value again, because a clamped or rejected input leaves a different text in the field.
+	 */
+	private void normalizeLockTime() {
+		lockTimeInMinutesTextField.setText(normalizedLockTimeText(idleTimeConverter, vault.getVaultSettings().autoLockIdleSeconds.get()));
+	}
+
+	static String normalizedLockTimeText(IdleTimeSecondsConverter converter, int storedSeconds) {
+		return converter.toString(storedSeconds);
 	}
 
 	private void trimVaultNameOnFocusLoss(Observable observable, Boolean wasFocussed, Boolean isFocussed) {

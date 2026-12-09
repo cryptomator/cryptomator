@@ -37,4 +37,12 @@ public class IdleTimeSecondsConverterTest {
 		Assertions.assertEquals("30", converter.toString(1800));
 	}
 
+	@ParameterizedTest
+	@DisplayName("the text shown after editing matches the stored value")
+	@CsvSource(value = {"1,1", "30,30", "10080,10080", "10081,10080", "0,1", "-5,1", "abc,30", "'',30"})
+	public void testNormalizedLockTimeText(String typedText, String expectedText) {
+		int storedSeconds = converter.fromString(typedText).intValue();
+		Assertions.assertEquals(expectedText, GeneralVaultOptionsController.normalizedLockTimeText(converter, storedSeconds));
+	}
+
 }
