@@ -10,11 +10,10 @@ package org.cryptomator.ui.changepassword;
 
 import com.nulabinc.zxcvbn.Zxcvbn;
 import org.cryptomator.common.Environment;
+import org.cryptomator.common.Passphrase;
 import org.cryptomator.ui.fxapp.FxApplicationScoped;
 
 import javax.inject.Inject;
-import javax.security.auth.DestroyFailedException;
-import javax.security.auth.Destroyable;
 import java.util.List;
 import java.util.ResourceBundle;
 
@@ -48,12 +47,8 @@ public class PasswordStrengthUtil {
 			try {
 				return zxcvbn.measure(truncated, SANITIZED_INPUTS).getScore();
 			} finally {
-				if (truncated instanceof Destroyable destroyable && truncated != password) {
-					try {
-						destroyable.destroy();
-					} catch (DestroyFailedException e) {
-						// best effort only
-					}
+				if (truncated instanceof Passphrase p) {
+					p.destroy();
 				}
 			}
 		}

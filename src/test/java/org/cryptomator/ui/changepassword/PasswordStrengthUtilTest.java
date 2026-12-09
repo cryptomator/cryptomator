@@ -27,8 +27,8 @@ public class PasswordStrengthUtilTest {
 		PasswordStrengthUtil util = new PasswordStrengthUtil(Mockito.mock(ResourceBundle.class), Mockito.mock(Environment.class));
 		var copy = new Passphrase("correct horse battery staple".toCharArray());
 		var password = Mockito.mock(CharSequence.class);
-		Mockito.when(password.length()).thenReturn(copy.length());
-		Mockito.when(password.subSequence(0, copy.length())).thenReturn(copy);
+		Mockito.doReturn(copy.length()).when(password).length();
+		Mockito.doReturn(copy).when(password).subSequence(0, copy.length());
 		util.computeRate(password);
 		Assertions.assertTrue(copy.isDestroyed());
 	}
