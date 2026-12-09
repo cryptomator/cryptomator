@@ -6,7 +6,9 @@ import org.cryptomator.cryptofs.VaultConfig;
 import org.cryptomator.cryptofs.VaultConfigLoadException;
 
 import java.io.IOException;
+import java.io.InputStream;
 import java.io.UncheckedIOException;
+import java.nio.ByteBuffer;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -60,10 +62,14 @@ public class VaultConfigCache {
 	 */
 	static VaultConfig.UnverifiedVaultConfig readConfigFromStorage(Path vaultPath) throws IOException {
 		Path configPath = vaultPath.resolve(Constants.VAULTCONFIG_FILENAME);
-		if (Files.size(configPath) > MAX_CONFIG_SIZE_BYTES) {
+		byte[] bytes;
+		try (InputStream in = Files.newInputStream(configPath)) {
+			bytes = in.readNBytes((int) MAX_CONFIG_SIZE_BYTES + 1);
+		}
+		if (bytes.length > MAX_CONFIG_SIZE_BYTES) {
 			throw new VaultConfigLoadException("Vault config file %s exceeds maximum size of %d bytes".formatted(configPath, MAX_CONFIG_SIZE_BYTES));
 		}
-		String token = Files.readString(configPath, StandardCharsets.US_ASCII);
+		String token = StandardCharsets.US_ASCII.newDecoder().decode(ByteBuffer.wrap(bytes)).toString();
 		return VaultConfig.decode(token);
 	}
 
