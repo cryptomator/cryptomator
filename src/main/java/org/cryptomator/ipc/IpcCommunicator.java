@@ -43,9 +43,28 @@ public interface IpcCommunicator extends Closeable {
 			}
 		}
 		// Didn't get any connection yet? I.e. we're the first app instance, so let's launch a server:
+		final var socketPath = socketPaths.iterator().next();
 		try {
-			final var socketPath = socketPaths.iterator().next();
-			Files.deleteIfExists(socketPath); // ensure path does not exist before creating it
+			return Server.create(socketPath); // binding fails if the path exists, so a socket of another instance is never replaced
+		} catch (IOException e) {
+			LOG.debug("Failed to bind IPC socket {}, checking for a running instance", socketPath, e);
+		}
+		// another instance may have bound the socket in the meantime. It accepts connections shortly after binding, so retry briefly:
+		for (int attempt = 0; attempt < 3; attempt++) {
+			try {
+				return Client.create(socketPath);
+			} catch (IOException e) {
+				try {
+					Thread.sleep(50);
+				} catch (InterruptedException ie) {
+					Thread.currentThread().interrupt();
+					break;
+				}
+			}
+		}
+		// no instance is listening, the socket file is stale
+		try {
+			Files.deleteIfExists(socketPath); // remove stale socket file before creating it
 			return Server.create(socketPath);
 		} catch (IOException e) {
 			LOG.warn("Failed to create IPC server", e);
