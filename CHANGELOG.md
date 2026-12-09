@@ -55,15 +55,15 @@ Changes to prior versions can be found on the [Github release page](https://gith
 * Fixed the event view naming files with long names or symbolic links "contents.c9r" or "symlink.c9r" when they failed to decrypt ([#4404](https://github.com/cryptomator/cryptomator/pull/4404))
 * Fixed the "Visit Download Page" button in the update preferences doing nothing while a vault was unlocked ([#4400](https://github.com/cryptomator/cryptomator/issues/4400))
 * Fixed restoring the vault config or masterkey from a backup following a symbolic link ([#4411](https://github.com/cryptomator/cryptomator/pull/4411))
-* Fixed a second app instance starting in rare cases although Cryptomator was already running ([#3680](https://github.com/cryptomator/cryptomator/issues/3680), [#4421](https://github.com/cryptomator/cryptomator/pull/4421))
-* Fixed a vault locking right away when the auto-lock time was cleared or set to 0 in the vault options ([#4426](https://github.com/cryptomator/cryptomator/pull/4426))
+* Fixed a second app instance starting in rare cases although Cryptomator was already running ([#3680](https://github.com/cryptomator/cryptomator/issues/3680), [#4432](https://github.com/cryptomator/cryptomator/pull/4432))
+* Fixed a vault locking right away when the auto-lock time was cleared or set to 0 in the vault options ([#4432](https://github.com/cryptomator/cryptomator/pull/4432))
 * macOS: Fixed clicking a vault entry in the tray menu closing the menu instead of opening its submenu ([#1977](https://github.com/cryptomator/cryptomator/issues/1977))
 * macOS: Keep creation date when copying files into vaults using Fuse-T ([#2700](https://github.com/cryptomator/cryptomator/issues/2700))
 * Windows: Fixed possible app crash when locking a vault mounted with WinFsp ([cryptomator/jfuse#176](https://github.com/cryptomator/jfuse/issues/176))
 * Windows: Fixed Chinese text in the tray menu being shown as squares ([#4384](https://github.com/cryptomator/cryptomator/pull/4384))
 * Windows: Fixed a `reg.exe` in the working directory being run instead of the system's one when looking up OneDrive locations
-* Windows: Fixed the vault wizard accepting reserved device names such as `CON` or `NUL` as vault name ([#4427](https://github.com/cryptomator/cryptomator/pull/4427))
-* Windows: Fixed the installer silently skipping its configuration steps (WebDAV loopback alias, disabling the update check) when installing to a drive other than the system drive ([#4422](https://github.com/cryptomator/cryptomator/pull/4422))
+* Windows: Fixed the vault wizard accepting reserved device names such as `CON` or `NUL` as vault name ([#4432](https://github.com/cryptomator/cryptomator/pull/4432))
+* Windows: Fixed the installer silently skipping its configuration steps (WebDAV loopback alias, disabling the update check) when installing to a drive other than the system drive ([#4432](https://github.com/cryptomator/cryptomator/pull/4432))
 
 
 ## [1.19.7](https://github.com/cryptomator/cryptomator/releases/1.19.7) - 2026-11-18
