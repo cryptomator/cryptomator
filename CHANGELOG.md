@@ -12,6 +12,7 @@ Changes to prior versions can be found on the [Github release page](https://gith
 ### Security
 * Fixed words of an entered recovery key being written to the log file and shown in the details of the error window when the recovery key was malformed ([#4373](https://github.com/cryptomator/cryptomator/pull/4373))
 * Fixed potential write of hub keys to the log file when Cryptomator Hub returned a key in an unexpected format ([#4373](https://github.com/cryptomator/cryptomator/pull/4373))
+* Fixed unlock accepted Hub vault config with other URL schemes than http(s) ([#4434](https://github.com/cryptomator/cryptomator/pull/4434))
 
 ### Added
 * Added FSKit as a volume type on Apple silicon Macs running macOS 27 or later ([#4339](https://github.com/cryptomator/cryptomator/pull/4339))
