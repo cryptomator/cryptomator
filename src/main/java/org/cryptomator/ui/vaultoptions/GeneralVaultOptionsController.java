@@ -29,6 +29,7 @@ public class GeneralVaultOptionsController implements FxController {
 	private final Vault vault;
 	private final HealthCheckComponent.Builder healthCheckWindow;
 	private final ResourceBundle resourceBundle;
+	private final IdleTimeSecondsConverter idleTimeConverter;
 
 	public TextField vaultName;
 	public CheckBox unlockOnStartupCheckbox;
@@ -42,6 +43,7 @@ public class GeneralVaultOptionsController implements FxController {
 		this.vault = vault;
 		this.healthCheckWindow = healthCheckWindow;
 		this.resourceBundle = resourceBundle;
+		this.idleTimeConverter = new IdleTimeSecondsConverter(vault.getVaultSettings().autoLockIdleSeconds::get);
 	}
 
 	@FXML
@@ -54,7 +56,20 @@ public class GeneralVaultOptionsController implements FxController {
 		actionAfterUnlockChoiceBox.valueProperty().bindBidirectional(vault.getVaultSettings().actionAfterUnlock);
 		actionAfterUnlockChoiceBox.setConverter(new WhenUnlockedConverter(resourceBundle));
 		lockAfterTimeCheckbox.selectedProperty().bindBidirectional(vault.getVaultSettings().autoLockWhenIdle);
-		Bindings.bindBidirectional(lockTimeInMinutesTextField.textProperty(), vault.getVaultSettings().autoLockIdleSeconds, new IdleTimeSecondsConverter(vault.getVaultSettings().autoLockIdleSeconds::get));
+		Bindings.bindBidirectional(lockTimeInMinutesTextField.textProperty(), vault.getVaultSettings().autoLockIdleSeconds, idleTimeConverter);
+		lockTimeInMinutesTextField.focusedProperty().addListener(this::showStoredLockTimeOnFocusLoss);
+		lockTimeInMinutesTextField.setOnAction(_ -> showStoredLockTime());
+	}
+
+	private void showStoredLockTimeOnFocusLoss(Observable observable, Boolean wasFocussed, Boolean isFocussed) {
+		if (!isFocussed) {
+			showStoredLockTime();
+		}
+	}
+
+	// replaces a clamped or rejected input with the value actually stored
+	private void showStoredLockTime() {
+		lockTimeInMinutesTextField.setText(idleTimeConverter.toString(vault.getVaultSettings().autoLockIdleSeconds.get()));
 	}
 
 	private void trimVaultNameOnFocusLoss(Observable observable, Boolean wasFocussed, Boolean isFocussed) {
