@@ -99,9 +99,6 @@ public class CheckHostTrustController implements FxController {
 		if (!isConsistentHubConfig()) {
 			LOG.warn("Inconsistent hub config detected. Denying access to protect the user.");
 			deny();
-		} else if (!isAllHttpOrHttps()) {
-			LOG.warn("Denying attempt to connect to hub instance via unsupported URI scheme.");
-			deny(); // never open or contact anything but http(s) URLs
 		} else if (isAllCryptomatorCloud() && !isAnyHttpHost()) {
 			trust(); // trust *.cryptomator.cloud by default, domain is owned by Cryptomator maintainers
 		} else if (containsAllowedHosts(env.hubAllowedHosts())) {
@@ -190,16 +187,6 @@ public class CheckHostTrustController implements FxController {
 
 	private boolean isAllCryptomatorCloud() {
 		return canonicalHubUri.getHost().endsWith(TRUSTED_CRYPTOMATOR_CLOUD_DOMAIN) && canonicalAuthUri.getHost().endsWith(TRUSTED_CRYPTOMATOR_CLOUD_DOMAIN);
-	}
-
-	// the remaining endpoints share their scheme with these two, see isConsistentHubConfig()
-	@VisibleForTesting
-	boolean isAllHttpOrHttps() {
-		return isHttpOrHttps(canonicalHubUri) && isHttpOrHttps(canonicalAuthUri);
-	}
-
-	private static boolean isHttpOrHttps(URI uri) {
-		return uri.getHost() != null && ("https".equalsIgnoreCase(uri.getScheme()) || "http".equalsIgnoreCase(uri.getScheme()));
 	}
 
 	private boolean isAnyHttpHost() {

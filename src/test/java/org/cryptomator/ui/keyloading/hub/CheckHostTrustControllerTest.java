@@ -30,26 +30,6 @@ class CheckHostTrustControllerTest {
 
 	@ParameterizedTest
 	@CsvSource({
-			"https://hub.example.com/api, https://auth.example.com/authorize, true",
-			"http://localhost:8080/api, http://localhost:8180/authorize, true",
-			"file://hub.example.com/api, https://auth.example.com/authorize, false",
-			"https://hub.example.com/api, x-custom://auth.example.com/authorize, false",
-			"https:///api, https://auth.example.com/authorize, false",
-			"https://hub.example.com/api, https:///authorize, false"
-	})
-	void testIsAllHttpOrHttps(String apiBase, String authEndpoint, boolean expectedResult) {
-		var hubConfig = new HubConfig();
-		hubConfig.apiBaseUrl = apiBase;
-		hubConfig.authEndpoint = authEndpoint;
-		var controller = new CheckHostTrustController(Mockito.mock(), hubConfig, Mockito.mock(), Mockito.mock(), Mockito.mock(), Mockito.mock(), Mockito.mock(), Mockito.mock());
-
-		var actualResult = controller.isAllHttpOrHttps();
-
-		Assertions.assertEquals(expectedResult, actualResult);
-	}
-
-	@ParameterizedTest
-	@CsvSource({
 			"https://example.com, https://example.com",
 			"https://example.com/foo/bar, https://example.com",
 			"https://example.com:8080, https://example.com:8080",
