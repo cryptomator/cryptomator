@@ -5,8 +5,13 @@
 # what they depend on or contain.
 #
 # Components without a manufacturer get the URL of their website, if they have one, as manufacturer.
+# All licences are marked as concluded, i.e. as the licences under which the components are distributed.
 #
-# Usage: jq -s --arg uuid <random UUID> -f merge-sbom.jq <sbom> <fragment>...
+# The file properties of BSI TR-03183-2 (bsi:component:executable, :archive, :structured and :filename) are set for the main component,
+# derived from the filename of the release artifact, and for jars from Maven, unless a component already has them.
+# Fragments set them for their components themselves.
+#
+# Usage: jq -s --arg uuid <random UUID> --arg filename <filename of the release artifact> -f merge-sbom.jq <sbom> <fragment>...
 #
 # In fragments, ${NAME} in any string is replaced by the value of the environment variable NAME.
 # A fragment property "merge:drop-purl-prefix" removes the SBOM's components whose purl starts with its value,
@@ -17,6 +22,30 @@ def expand_env:
 
 def add_manufacturer:
   if .manufacturer == null then (first(.externalReferences[]? | select(.type == "website") | .url) as $url | .manufacturer = {"url": [$url]}) // . else . end;
+
+def conclude_licenses:
+  if .licenses then .licenses |= map(if .license then .license.acknowledgement = "concluded" else .acknowledgement = "concluded" end) else . end;
+
+def set_file_properties($executable; $archive; $structured; $file):
+  .properties = [.properties[]? | select(.name | startswith("bsi:component:") | not)] + [
+    {"name": "bsi:component:executable", "value": $executable},
+    {"name": "bsi:component:archive", "value": $archive},
+    {"name": "bsi:component:structured", "value": $structured},
+    {"name": "bsi:component:filename", "value": $file}
+  ];
+
+def add_artifact_properties:
+  if $filename | test("\\.(exe|AppImage)$") then set_file_properties("executable"; "archive"; "structured"; $filename)
+  elif $filename | test("\\.(msi|dmg)$") then set_file_properties("non-executable"; "archive"; "structured"; $filename)
+  else error("unknown type of release artifact \($filename)") end;
+
+# jars are shipped as copied by the maven-dependency-plugin, named <artifactId>-<version>[-<classifier>].jar
+def add_jar_properties:
+  (first(.purl // "" | capture("^pkg:maven/[^/]+/(?<artifact>[^@]+)@(?<version>[^?#]+)(\\?(?<qualifiers>[^#]*))?$")) // null) as $purl
+  | ([$purl.qualifiers // "" | split("&")[] | select(. != "") | split("=") | {(.[0]): .[1]}] | add // {}) as $qualifiers
+  | if $purl != null and ($qualifiers.type // "jar") == "jar" and (any(.properties[]?; .name == "bsi:component:executable") | not)
+    then set_file_properties("executable"; "archive"; "structured"; "\($purl.artifact)-\($purl.version)\(if $qualifiers.classifier then "-" + $qualifiers.classifier else "" end).jar")
+    else . end;
 
 .[0] as $sbom
 | [.[1:][] | expand_env] as $fragments
@@ -31,8 +60,8 @@ def add_manufacturer:
 | .metadata.manufacturer = {"name": "Skymatic GmbH", "url": ["https://skymatic.de"]}
 | .metadata.component.publisher = "Skymatic GmbH"
 | .components = [.components[] | select(.["bom-ref"] | IN($dropped[]) | not)] + $added
-| .metadata.component |= add_manufacturer
-| .components |= map(add_manufacturer)
+| .metadata.component |= (add_manufacturer | conclude_licenses | add_artifact_properties)
+| .components |= map(add_manufacturer | conclude_licenses | add_jar_properties)
 | .dependencies = [.dependencies[] | select(.ref | IN($dropped[]) | not) | .dependsOn = ((.dependsOn // []) - $dropped) | if .ref == $root then .dependsOn += [$added[]["bom-ref"]] else . end]
 | [.dependencies[].ref] as $described
 | .dependencies += [.components[]["bom-ref"] | select(IN($described[]) | not) | {"ref": ., "dependsOn": []}]

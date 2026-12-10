@@ -233,9 +233,10 @@ jobs:
           set +a
           read -r JAVAFX_MODULE < <(jmod describe openjfx-jmods/javafx.base.jmod)
           export JAVAFX_VERSION="${JAVAFX_MODULE#*@}"
-          jq -s --arg uuid "$(cat /proc/sys/kernel/random/uuid)" -f dist/common/merge-sbom.jq \
+          ARTIFACT="cryptomator-${VERSION_NUM}${VERSION_SUFFIX}-${{ matrix.arch }}.AppImage"
+          jq -s --arg uuid "$(cat /proc/sys/kernel/random/uuid)" --arg filename "${ARTIFACT}" -f dist/common/merge-sbom.jq \
             target/bom.json dist/common/jlink-runtime.cdx.json dist/linux/appimage/appimage.cdx.json \
-            > "cryptomator-${VERSION_NUM}${VERSION_SUFFIX}-${{ matrix.arch }}.AppImage.cdx.json"
+            > "${ARTIFACT}.cdx.json"
         env:
           OPENJFX_URL: ${{ matrix.openjfx-url }}
       - name: Create detached GPG signatures

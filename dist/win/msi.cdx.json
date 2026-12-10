@@ -35,6 +35,24 @@
           "type": "vcs",
           "url": "https://github.com/cryptomator/win-updater"
         }
+      ],
+      "properties": [
+        {
+          "name": "bsi:component:executable",
+          "value": "executable"
+        },
+        {
+          "name": "bsi:component:archive",
+          "value": "no archive"
+        },
+        {
+          "name": "bsi:component:structured",
+          "value": "unstructured"
+        },
+        {
+          "name": "bsi:component:filename",
+          "value": "Cryptomator-updater.exe"
+        }
       ]
     },
     {
@@ -54,7 +72,21 @@
           }
         }
       ],
-      "purl": "pkg:nuget/WixToolset.Util.wixext@${WIX_VERSION}"
+      "purl": "pkg:nuget/WixToolset.Util.wixext@${WIX_VERSION}",
+      "properties": [
+        {
+          "name": "bsi:component:executable",
+          "value": "executable"
+        },
+        {
+          "name": "bsi:component:archive",
+          "value": "no archive"
+        },
+        {
+          "name": "bsi:component:structured",
+          "value": "unstructured"
+        }
+      ]
     }
   ]
 }

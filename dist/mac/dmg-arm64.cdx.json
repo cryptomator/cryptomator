@@ -30,7 +30,25 @@
           }
         }
       ],
-      "purl": "pkg:maven/org.cryptomator/fskit-nio-adapter@${FSKIT_VERSION}?classifier=appex&type=zip"
+      "purl": "pkg:maven/org.cryptomator/fskit-nio-adapter@${FSKIT_VERSION}?classifier=appex&type=zip",
+      "properties": [
+        {
+          "name": "bsi:component:executable",
+          "value": "executable"
+        },
+        {
+          "name": "bsi:component:archive",
+          "value": "archive"
+        },
+        {
+          "name": "bsi:component:structured",
+          "value": "structured"
+        },
+        {
+          "name": "bsi:component:filename",
+          "value": "FSKitNioExtension.appex"
+        }
+      ]
     }
   ]
 }

@@ -384,8 +384,9 @@ jobs:
             export FSKIT_EXTENSION_SHA256="${FSKIT_SUM[0]}"
             FRAGMENTS+=(dist/mac/dmg-arm64.cdx.json)
           fi
-          jq -s --arg uuid "$(uuidgen)" -f dist/common/merge-sbom.jq target/bom.json "${FRAGMENTS[@]}" \
-            > "Cryptomator-${VERSION_NUM}${VERSION_SUFFIX}-${{ matrix.output-suffix }}.dmg.cdx.json"
+          ARTIFACT="Cryptomator-${VERSION_NUM}${VERSION_SUFFIX}-${{ matrix.output-suffix }}.dmg"
+          jq -s --arg uuid "$(uuidgen)" --arg filename "${ARTIFACT}" -f dist/common/merge-sbom.jq target/bom.json "${FRAGMENTS[@]}" \
+            > "${ARTIFACT}.cdx.json"
         env:
           OPENJFX_URL: ${{ matrix.openjfx-url }}
       - name: Create detached GPG signature with key 615D449FE6E6A235

@@ -60,6 +60,20 @@
           "type": "distribution",
           "url": "${OPENJFX_URL}"
         }
+      ],
+      "properties": [
+        {
+          "name": "bsi:component:executable",
+          "value": "executable"
+        },
+        {
+          "name": "bsi:component:archive",
+          "value": "no archive"
+        },
+        {
+          "name": "bsi:component:structured",
+          "value": "unstructured"
+        }
       ]
     },
     {
@@ -86,6 +100,20 @@
         {
           "type": "distribution",
           "url": "${OPENJFX_URL}"
+        }
+      ],
+      "properties": [
+        {
+          "name": "bsi:component:executable",
+          "value": "executable"
+        },
+        {
+          "name": "bsi:component:archive",
+          "value": "no archive"
+        },
+        {
+          "name": "bsi:component:structured",
+          "value": "unstructured"
         }
       ]
     },
@@ -114,6 +142,20 @@
           "type": "distribution",
           "url": "${OPENJFX_URL}"
         }
+      ],
+      "properties": [
+        {
+          "name": "bsi:component:executable",
+          "value": "executable"
+        },
+        {
+          "name": "bsi:component:archive",
+          "value": "no archive"
+        },
+        {
+          "name": "bsi:component:structured",
+          "value": "unstructured"
+        }
       ]
     },
     {
@@ -140,6 +182,20 @@
         {
           "type": "distribution",
           "url": "${OPENJFX_URL}"
+        }
+      ],
+      "properties": [
+        {
+          "name": "bsi:component:executable",
+          "value": "executable"
+        },
+        {
+          "name": "bsi:component:archive",
+          "value": "no archive"
+        },
+        {
+          "name": "bsi:component:structured",
+          "value": "unstructured"
         }
       ]
     }

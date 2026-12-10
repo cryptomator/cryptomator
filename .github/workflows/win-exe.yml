@@ -384,9 +384,10 @@ jobs:
           set +a
           read -r JAVAFX_MODULE < <(jmod describe openjfx-jmods/javafx.base.jmod)
           export JAVAFX_VERSION="${JAVAFX_MODULE#*@}"
-          jq -s --arg uuid "$(pwsh -NoProfile -Command '[guid]::NewGuid().ToString()')" -f dist/common/merge-sbom.jq \
+          ARTIFACT="Cryptomator-${VERSION_NUM}${VERSION_SUFFIX}-${{ matrix.arch }}.msi"
+          jq -s --arg uuid "$(pwsh -NoProfile -Command '[guid]::NewGuid().ToString()')" --arg filename "${ARTIFACT}" -f dist/common/merge-sbom.jq \
             target/bom.json dist/common/jlink-runtime.cdx.json dist/win/msi.cdx.json \
-            > "Cryptomator-${VERSION_NUM}${VERSION_SUFFIX}-${{ matrix.arch }}.msi.cdx.json"
+            > "${ARTIFACT}.cdx.json"
         env:
           OPENJFX_URL: ${{ env.OPENJFX_JMODS_AMD64 }}
           UPDATE_HELPER_HASH: ${{ matrix.update-helper-hash }}
@@ -548,9 +549,10 @@ jobs:
           export WINFSP_VERSION="${BASH_REMATCH[1]}"
           [[ "${WINFSP_UNINSTALLER}" =~ /releases/download/([^/]+)/ ]]
           export WINFSP_UNINSTALLER_VERSION="${BASH_REMATCH[1]}"
-          jq -s --arg uuid "$(pwsh -NoProfile -Command '[guid]::NewGuid().ToString()')" -f dist/common/merge-sbom.jq \
+          ARTIFACT="Cryptomator-${VERSION_NUM}${VERSION_SUFFIX}-${{ matrix.executable-suffix }}.exe"
+          jq -s --arg uuid "$(pwsh -NoProfile -Command '[guid]::NewGuid().ToString()')" --arg filename "${ARTIFACT}" -f dist/common/merge-sbom.jq \
             dist/win/bundle/resources/Cryptomator-*.msi.cdx.json dist/win/exe.cdx.json \
-            > "Cryptomator-${VERSION_NUM}${VERSION_SUFFIX}-${{ matrix.executable-suffix }}.exe.cdx.json"
+            > "${ARTIFACT}.cdx.json"
       - name: Create detached GPG signature with key 615D449FE6E6A235
         run: |
           echo "${GPG_PRIVATE_KEY}" | gpg --batch --quiet --import

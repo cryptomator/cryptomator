@@ -36,6 +36,24 @@
           "type": "vcs",
           "url": "https://github.com/winfsp/winfsp"
         }
+      ],
+      "properties": [
+        {
+          "name": "bsi:component:executable",
+          "value": "non-executable"
+        },
+        {
+          "name": "bsi:component:archive",
+          "value": "archive"
+        },
+        {
+          "name": "bsi:component:structured",
+          "value": "structured"
+        },
+        {
+          "name": "bsi:component:filename",
+          "value": "winfsp.msi"
+        }
       ]
     },
     {
@@ -57,6 +75,13 @@
           "content": "${WINFSP_UNINSTALLER_HASH}"
         }
       ],
+      "licenses": [
+        {
+          "license": {
+            "id": "MIT"
+          }
+        }
+      ],
       "purl": "pkg:github/cryptomator/winfsp-uninstaller@${WINFSP_UNINSTALLER_VERSION}",
       "externalReferences": [
         {
@@ -66,6 +91,24 @@
         {
           "type": "vcs",
           "url": "https://github.com/cryptomator/winfsp-uninstaller"
+        }
+      ],
+      "properties": [
+        {
+          "name": "bsi:component:executable",
+          "value": "executable"
+        },
+        {
+          "name": "bsi:component:archive",
+          "value": "no archive"
+        },
+        {
+          "name": "bsi:component:structured",
+          "value": "unstructured"
+        },
+        {
+          "name": "bsi:component:filename",
+          "value": "winfsp-uninstaller.exe"
         }
       ]
     },
@@ -86,7 +129,21 @@
           }
         }
       ],
-      "purl": "pkg:nuget/wix@${WIX_VERSION}"
+      "purl": "pkg:nuget/wix@${WIX_VERSION}",
+      "properties": [
+        {
+          "name": "bsi:component:executable",
+          "value": "executable"
+        },
+        {
+          "name": "bsi:component:archive",
+          "value": "no archive"
+        },
+        {
+          "name": "bsi:component:structured",
+          "value": "unstructured"
+        }
+      ]
     },
     {
       "type": "library",
@@ -105,7 +162,21 @@
           }
         }
       ],
-      "purl": "pkg:nuget/WixToolset.BootstrapperApplications.wixext@${WIX_VERSION}"
+      "purl": "pkg:nuget/WixToolset.BootstrapperApplications.wixext@${WIX_VERSION}",
+      "properties": [
+        {
+          "name": "bsi:component:executable",
+          "value": "executable"
+        },
+        {
+          "name": "bsi:component:archive",
+          "value": "no archive"
+        },
+        {
+          "name": "bsi:component:structured",
+          "value": "unstructured"
+        }
+      ]
     }
   ]
 }
