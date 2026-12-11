@@ -1,6 +1,9 @@
 package org.cryptomator.ui.health;
 
 import dagger.Lazy;
+import org.cryptomator.common.cloud.CloudErrorClassifier;
+import org.cryptomator.common.cloud.PlaceholderDetector;
+import org.cryptomator.common.cloud.UnlockFailureKind;
 import org.cryptomator.common.vaults.Vault;
 import org.cryptomator.common.vaults.VaultConfigCache;
 import org.cryptomator.cryptofs.VaultConfig;
@@ -10,6 +13,7 @@ import org.cryptomator.cryptolib.api.Masterkey;
 import org.cryptomator.ui.common.FxController;
 import org.cryptomator.ui.common.FxmlFile;
 import org.cryptomator.ui.common.FxmlScene;
+import org.cryptomator.ui.dialogs.Dialogs;
 import org.cryptomator.ui.fxapp.FxApplicationWindows;
 import org.cryptomator.ui.keyloading.KeyLoadingStrategy;
 import org.cryptomator.ui.unlock.UnlockCancelledException;
@@ -22,6 +26,7 @@ import javafx.application.Platform;
 import javafx.fxml.FXML;
 import javafx.scene.Scene;
 import javafx.stage.Stage;
+import java.net.URI;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.CompletionException;
 import java.util.concurrent.ExecutorService;
@@ -34,6 +39,7 @@ public class StartController implements FxController {
 
 	private final Stage window;
 	private final Stage unlockWindow;
+	private final Vault vault;
 	private final VaultConfigCache vaultConfig;
 	private final KeyLoadingStrategy keyLoadingStrategy;
 	private final ExecutorService executor;
@@ -41,11 +47,15 @@ public class StartController implements FxController {
 	private final AtomicReference<VaultConfig> vaultConfigRef;
 	private final Lazy<Scene> checkScene;
 	private final FxApplicationWindows appWindows;
+	private final PlaceholderDetector placeholderDetector;
+	private final Dialogs dialogs;
+	private volatile URI keyId;
 
 	@Inject
-	public StartController(@HealthCheckWindow Stage window, @HealthCheckWindow Vault vault, @HealthCheckWindow KeyLoadingStrategy keyLoadingStrategy, ExecutorService executor, AtomicReference<Masterkey> masterkeyRef, AtomicReference<VaultConfig> vaultConfigRef, @FxmlScene(FxmlFile.HEALTH_CHECK_LIST) Lazy<Scene> checkScene, FxApplicationWindows appWindows, @Named("unlockWindow") Stage unlockWindow) {
+	public StartController(@HealthCheckWindow Stage window, @HealthCheckWindow Vault vault, @HealthCheckWindow KeyLoadingStrategy keyLoadingStrategy, ExecutorService executor, AtomicReference<Masterkey> masterkeyRef, AtomicReference<VaultConfig> vaultConfigRef, @FxmlScene(FxmlFile.HEALTH_CHECK_LIST) Lazy<Scene> checkScene, FxApplicationWindows appWindows, @Named("unlockWindow") Stage unlockWindow, PlaceholderDetector placeholderDetector, Dialogs dialogs) {
 		this.window = window;
 		this.unlockWindow = unlockWindow;
+		this.vault = vault;
 		this.vaultConfig = vault.getVaultConfigCache();
 		this.keyLoadingStrategy = keyLoadingStrategy;
 		this.executor = executor;
@@ -53,6 +63,8 @@ public class StartController implements FxController {
 		this.vaultConfigRef = vaultConfigRef;
 		this.checkScene = checkScene;
 		this.appWindows = appWindows;
+		this.placeholderDetector = placeholderDetector;
+		this.dialogs = dialogs;
 	}
 
 	@FXML
@@ -67,17 +79,27 @@ public class StartController implements FxController {
 		CompletableFuture.runAsync(this::loadKey, executor).whenCompleteAsync(this::loadedKey, Platform::runLater);
 	}
 
-	private void loadKey() {
+	void loadKey() {
 		assert !Platform.isFxApplicationThread();
+		keyId = null;
 		try {
 			keyLoadingStrategy.use(this::verifyVaultConfig);
 		} catch (VaultConfigLoadException | UnlockCancelledException e) {
 			throw new LoadingFailedException(e);
+		} catch (RuntimeException e) {
+			throw isCloudFileUnavailable(e) ? new CloudFileUnavailableException(e) : e;
 		}
+	}
+
+	// runs on the background thread, because it reads file attributes
+	private boolean isCloudFileUnavailable(Throwable failure) {
+		var criticalFiles = CloudErrorClassifier.criticalFiles(vault.getPath(), keyId);
+		return CloudErrorClassifier.classify(failure, criticalFiles, placeholderDetector) == UnlockFailureKind.CLOUD_FILE_UNAVAILABLE;
 	}
 
 	private void verifyVaultConfig(KeyLoadingStrategy keyLoadingStrategy) throws VaultConfigLoadException {
 		var unverifiedCfg = vaultConfig.getUnchecked();
+		keyId = unverifiedCfg.getKeyId();
 		try (var masterkey = keyLoadingStrategy.loadKey(unverifiedCfg.getKeyId())) {
 			var verifiedCfg = unverifiedCfg.verify(masterkey.getEncoded(), unverifiedCfg.allegedVaultVersion());
 			vaultConfigRef.set(verifiedCfg);
@@ -88,9 +110,11 @@ public class StartController implements FxController {
 		}
 	}
 
-	private void loadedKey(Void unused, Throwable exception) {
+	void loadedKey(Void unused, Throwable exception) {
 		assert Platform.isFxApplicationThread();
-		if (exception instanceof LoadingFailedException) {
+		if (exception instanceof CloudFileUnavailableException) {
+			cloudFileUnavailable(exception.getCause());
+		} else if (exception instanceof LoadingFailedException) {
 			loadingKeyFailed(exception.getCause());
 		} else if (exception != null) {
 			loadingKeyFailed(exception);
@@ -115,11 +139,23 @@ public class StartController implements FxController {
 		}
 	}
 
+	private void cloudFileUnavailable(Throwable t) {
+		LOG.warn("A critical vault file is online-only and could not be read.", t);
+		dialogs.prepareHealthCheckCloudFileUnavailable(window, vault.getDisplayName()).build().showAndWait();
+	}
+
 	/* internal types */
 
 	private static class LoadingFailedException extends CompletionException {
 
 		LoadingFailedException(Throwable cause) {
+			super(cause);
+		}
+	}
+
+	static class CloudFileUnavailableException extends LoadingFailedException {
+
+		CloudFileUnavailableException(Throwable cause) {
 			super(cause);
 		}
 	}

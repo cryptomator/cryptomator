@@ -91,6 +91,16 @@ public class Dialogs {
 				.setOkAction(Stage::close);
 	}
 
+	public SimpleDialog.Builder prepareHealthCheckCloudFileUnavailable(Stage window, String displayName) {
+		return createDialogBuilder().setOwner(window) //
+				.setTitleKey("health.title", displayName) //
+				.setMessageKey("health.start.cloudFileUnavailable.message") //
+				.setDescriptionKey("health.start.cloudFileUnavailable.description") //
+				.setIcon(FontAwesome5Icon.EXCLAMATION) //
+				.setOkButtonKey(BUTTON_KEY_CLOSE) //
+				.setOkAction(Stage::close);
+	}
+
 	public SimpleDialog.Builder prepareRecoveryVaultAdded(Stage window, String displayName) {
 		return createDialogBuilder().setOwner(window) //
 				.setTitleKey("recover.existing.title") //
