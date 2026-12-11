@@ -2,6 +2,7 @@ package org.cryptomator.common.vaults;
 
 import com.google.common.util.concurrent.MoreExecutors;
 import org.cryptomator.common.Environment;
+import org.cryptomator.common.cloud.OfflineStructureManager;
 import org.cryptomator.common.mount.Mounter;
 import org.cryptomator.common.settings.Settings;
 import org.cryptomator.common.settings.SettingsProvider;
@@ -73,7 +74,7 @@ class VaultTest {
 		vaultSettings.path.set(Path.of("vault"));
 		vaultSettings.usesReadOnlyMode.set(true);
 		var settings = Settings.create(Mockito.mock(SettingsProvider.class), Mockito.mock(Environment.class));
-		return new Vault(vaultSettings, Mockito.mock(VaultConfigCache.class), new AtomicReference<>(), state, new SimpleObjectProperty<>(), Mockito.mock(VaultStats.class), mounter, settings, Mockito.mock(FileSystemEventAggregator.class), Mockito.mock(NotificationManager.class), executor);
+		return new Vault(vaultSettings, Mockito.mock(VaultConfigCache.class), new AtomicReference<>(), state, new SimpleObjectProperty<>(), Mockito.mock(VaultStats.class), mounter, settings, Mockito.mock(FileSystemEventAggregator.class), Mockito.mock(NotificationManager.class), executor, Mockito.mock(OfflineStructureManager.class));
 	}
 
 	private void unlock(Mount mount, boolean supportsWhenTerminated) throws Exception {

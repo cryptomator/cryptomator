@@ -39,6 +39,7 @@ public class VaultSettings {
 	static final boolean DEFAULT_AUTOLOCK_WHEN_IDLE = false;
 	static final int DEFAULT_AUTOLOCK_IDLE_SECONDS = 30 * 60;
 	static final int DEFAULT_PORT = 42427;
+	static final boolean DEFAULT_KEEP_STRUCTURE_OFFLINE = false;
 
 	private static final Random RNG = new Random();
 
@@ -58,6 +59,7 @@ public class VaultSettings {
 	public final StringProperty mountService;
 	public final IntegerProperty port;
 	public final StringProperty lastKnownKeyLoader;
+	public final BooleanProperty keepStructureOffline;
 
 	VaultSettings(VaultSettingsJson json) {
 		this.id = json.id;
@@ -75,6 +77,7 @@ public class VaultSettings {
 		this.mountService = new SimpleStringProperty(this, "mountService", json.mountService);
 		this.port = new SimpleIntegerProperty(this, "port", json.port);
 		this.lastKnownKeyLoader = new SimpleStringProperty(this, "lastKnownKeyLoader", json.lastKnownKeyLoader);
+		this.keepStructureOffline = new SimpleBooleanProperty(this, "keepStructureOffline", json.keepStructureOffline);
 		// mount name is no longer an explicit setting, see https://github.com/cryptomator/cryptomator/pull/1318
 		this.mountName = StringExpression.stringExpression(Bindings.createStringBinding(() -> {
 			final String name;
@@ -100,7 +103,7 @@ public class VaultSettings {
 	}
 
 	Observable[] observables() {
-		return new Observable[]{actionAfterUnlock, autoLockIdleSeconds, autoLockWhenIdle, displayName, maxCleartextFilenameLength, mountFlags, mountPoint, path, revealAfterMount, unlockAfterStartup, usesReadOnlyMode, port, mountService, lastKnownKeyLoader};
+		return new Observable[]{actionAfterUnlock, autoLockIdleSeconds, autoLockWhenIdle, displayName, maxCleartextFilenameLength, mountFlags, mountPoint, path, revealAfterMount, unlockAfterStartup, usesReadOnlyMode, port, mountService, lastKnownKeyLoader, keepStructureOffline};
 	}
 
 	public static VaultSettings withRandomId() {
@@ -132,6 +135,7 @@ public class VaultSettings {
 		json.mountService = mountService.get();
 		json.port = port.get();
 		json.lastKnownKeyLoader = lastKnownKeyLoader.get();
+		json.keepStructureOffline = keepStructureOffline.get();
 		return json;
 	}
 

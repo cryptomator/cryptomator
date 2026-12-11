@@ -41,6 +41,7 @@ public class SettingsJsonTest {
 		Assertions.assertEquals("/vault1", jsonObj.directories.getFirst().path);
 		Assertions.assertEquals("/vault2", jsonObj.directories.get(1).path);
 		Assertions.assertEquals("--foo --bar", jsonObj.directories.get(1).mountFlags);
+		Assertions.assertFalse(jsonObj.directories.getFirst().keepStructureOffline);
 		Assertions.assertEquals(8080, jsonObj.port);
 		Assertions.assertTrue(jsonObj.autoCloseVaults);
 		Assertions.assertEquals("de-DE", jsonObj.language);
@@ -77,6 +78,7 @@ public class SettingsJsonTest {
 		MatcherAssert.assertThat(jsonStr, containsString("\"showTrayIcon\" : false"));
 		MatcherAssert.assertThat(jsonStr, containsString("\"useKeychain\" : true"));
 		MatcherAssert.assertThat(jsonStr, containsString("\"actionAfterUnlock\" : \"ASK\""));
+		MatcherAssert.assertThat(jsonStr, containsString("\"keepStructureOffline\" : false"));
 	}
 
 }

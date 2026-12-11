@@ -1,5 +1,6 @@
 package org.cryptomator.common.cloud;
 
+import dagger.Binds;
 import dagger.Module;
 import dagger.Provides;
 import org.apache.commons.lang3.SystemUtils;
@@ -11,7 +12,13 @@ public abstract class CloudModule {
 
 	@Provides
 	@Singleton
-	static PlaceholderDetector providePlaceholderDetector() {
+	static CloudFiles provideCloudFiles() {
 		return SystemUtils.IS_OS_WINDOWS ? new WindowsCloudFiles() : new UnsupportedCloudFiles();
 	}
+
+	@Binds
+	abstract PlaceholderDetector bindPlaceholderDetector(CloudFiles impl);
+
+	@Binds
+	abstract PinStateAccess bindPinStateAccess(CloudFiles impl);
 }

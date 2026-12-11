@@ -5,6 +5,7 @@
 <?import javafx.scene.control.ChoiceBox?>
 <?import javafx.scene.control.Label?>
 <?import javafx.scene.control.TextField?>
+<?import javafx.scene.control.Tooltip?>
 <?import javafx.scene.layout.HBox?>
 <?import javafx.scene.layout.VBox?>
 <?import javafx.scene.control.Button?>
@@ -40,6 +41,13 @@
 			<Label text="%vaultOptions.general.actionAfterUnlock" labelFor="$actionAfterUnlockChoiceBox"/>
 			<ChoiceBox fx:id="actionAfterUnlockChoiceBox"/>
 		</HBox>
+
+		<CheckBox text="%vaultOptions.general.keepStructureOffline" fx:id="keepStructureOfflineCheckbox">
+			<tooltip>
+				<Tooltip text="%vaultOptions.general.keepStructureOffline.description"/>
+			</tooltip>
+		</CheckBox>
+		<Label fx:id="keepStructureOfflineStatus" wrapText="true"/>
 
 		<Button fx:id="healthCheckButton" text="%vaultOptions.general.startHealthCheckBtn" onAction="#startHealthCheck">
 			<graphic>

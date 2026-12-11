@@ -11,6 +11,7 @@ package org.cryptomator.common.vaults;
 import org.apache.commons.lang3.SystemUtils;
 import org.cryptomator.common.Constants;
 import org.cryptomator.common.FilesystemOwnerSupplier;
+import org.cryptomator.common.cloud.OfflineStructureManager;
 import org.cryptomator.common.mount.Mounter;
 import org.cryptomator.common.settings.Settings;
 import org.cryptomator.common.settings.VaultSettings;
@@ -83,6 +84,7 @@ public class Vault {
 	private final NotificationManager notificationManager;
 	private final ExecutorService executor;
 	private final BooleanProperty showingStats;
+	private final OfflineStructureManager offlineStructure;
 
 	private final AtomicReference<Mounter.MountHandle> mountHandle = new AtomicReference<>(null);
 
@@ -96,7 +98,8 @@ public class Vault {
 		  Mounter mounter, Settings settings, //
 		  FileSystemEventAggregator fileSystemEventAggregator, //
 		  NotificationManager notificationManager, //
-		  ExecutorService executor) {
+		  ExecutorService executor, //
+		  OfflineStructureManager offlineStructure) {
 		this.vaultSettings = vaultSettings;
 		this.configCache = configCache;
 		this.cryptoFileSystem = cryptoFileSystem;
@@ -119,6 +122,7 @@ public class Vault {
 		this.executor = executor;
 		this.showingStats = new SimpleBooleanProperty(false);
 		this.quickAccessEntry = new AtomicReference<>(null);
+		this.offlineStructure = offlineStructure;
 	}
 
 	// ******************************************************************************
@@ -200,6 +204,9 @@ public class Vault {
 				destroyCryptoFileSystem();
 			}
 		}
+		if (success) {
+			offlineStructure.sweep(this); // runs in the background, only if the option is enabled
+		}
 	}
 
 	public synchronized void lock(boolean forced) throws UnmountFailedException, IOException {
@@ -222,6 +229,7 @@ public class Vault {
 			throw new IOException("Closing the unmounted volume failed.", e);
 		}
 		LOG.info("Locked vault '{}'", getDisplayName());
+		offlineStructure.sweep(this); // runs in the background, only if the option is enabled
 	}
 
 	private synchronized void lockAfterTermination(Mounter.MountHandle mountHandle) {
@@ -235,6 +243,7 @@ public class Vault {
 			LOG.error("Releasing the mount of vault '{}' failed.", getDisplayName(), e);
 		}
 
+		offlineStructure.sweep(this); // runs in the background, only if the option is enabled
 		if (markLockedIfUnmounted()) {
 			LOG.info("Locked vault '{}' after its volume was unmounted externally", getDisplayName());
 		} else {
