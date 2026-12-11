@@ -6,7 +6,9 @@ import org.cryptomator.cryptofs.VaultConfig;
 import org.cryptomator.cryptofs.VaultConfigLoadException;
 
 import java.io.IOException;
+import java.io.InputStream;
 import java.io.UncheckedIOException;
+import java.nio.ByteBuffer;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -16,6 +18,8 @@ import java.util.concurrent.atomic.AtomicReference;
  * Wrapper for lazy loading and on-demand reloading of the vault configuration.
  */
 public class VaultConfigCache {
+
+	static final int MAX_CONFIG_SIZE_BYTES = 64 * 1024;
 
 	private final VaultSettings settings;
 	private final AtomicReference<VaultConfig.UnverifiedVaultConfig> config;
@@ -53,12 +57,19 @@ public class VaultConfigCache {
 	/**
 	 * Attempts to read the vault config file and parse it without verifying its integrity.
 	 *
-	 * @throws VaultConfigLoadException if the read file cannot be properly parsed
+	 * @throws VaultConfigLoadException if the read file exceeds {@link #MAX_CONFIG_SIZE_BYTES} or cannot be properly parsed
 	 * @throws IOException if reading the file fails
 	 */
 	static VaultConfig.UnverifiedVaultConfig readConfigFromStorage(Path vaultPath) throws IOException {
 		Path configPath = vaultPath.resolve(Constants.VAULTCONFIG_FILENAME);
-		String token = Files.readString(configPath, StandardCharsets.US_ASCII);
+		byte[] bytes;
+		try (InputStream in = Files.newInputStream(configPath)) {
+			bytes = in.readNBytes(MAX_CONFIG_SIZE_BYTES + 1);
+		}
+		if (bytes.length > MAX_CONFIG_SIZE_BYTES) {
+			throw new VaultConfigLoadException("Vault config file %s exceeds maximum size of %d bytes".formatted(configPath, MAX_CONFIG_SIZE_BYTES));
+		}
+		String token = StandardCharsets.US_ASCII.newDecoder().decode(ByteBuffer.wrap(bytes)).toString();
 		return VaultConfig.decode(token);
 	}
 

@@ -3,8 +3,8 @@
 :: This is executed as a Custom Action during MSI installation
 :: This file must be located in the INSTALLDIR
 
-:: Change to INSTALLDIR
-cd %~dp0
+:: Change to INSTALLDIR (/d also switches the drive)
+cd /d %~dp0
 :: Execute the PowerShell script
 powershell.exe -NoLogo -NoProfile -NonInteractive -ExecutionPolicy RemoteSigned -File ".\disableUserConfig.ps1"
 

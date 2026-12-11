@@ -2,6 +2,7 @@ package org.cryptomator.ui.changepassword;
 
 import com.google.common.base.Strings;
 import org.cryptomator.common.Environment;
+import org.cryptomator.common.Passphrase;
 import org.cryptomator.ui.changepassword.PasswordStrengthUtil;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.Test;
@@ -19,6 +20,17 @@ public class PasswordStrengthUtilTest {
 		Assertions.assertTimeout(Duration.ofSeconds(5), () -> {
 			util.computeRate(longPw);
 		});
+	}
+
+	@Test
+	public void testTruncatedCopyIsWiped() {
+		PasswordStrengthUtil util = new PasswordStrengthUtil(Mockito.mock(ResourceBundle.class), Mockito.mock(Environment.class));
+		var copy = new Passphrase("correct horse battery staple".toCharArray());
+		var password = Mockito.mock(CharSequence.class);
+		Mockito.doReturn(copy.length()).when(password).length();
+		Mockito.doReturn(copy).when(password).subSequence(0, copy.length());
+		util.computeRate(password);
+		Assertions.assertTrue(copy.isDestroyed());
 	}
 
 	@Test

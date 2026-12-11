@@ -1,6 +1,7 @@
 package org.cryptomator.ui.addvaultwizard;
 
 import dagger.Lazy;
+import org.apache.commons.lang3.SystemUtils;
 import org.cryptomator.ui.common.FxController;
 import org.cryptomator.ui.common.FxmlFile;
 import org.cryptomator.ui.common.FxmlScene;
@@ -23,6 +24,7 @@ import java.util.regex.Pattern;
 public class CreateNewVaultNameController implements FxController {
 
 	private static final Pattern VALID_NAME_PATTERN = Pattern.compile("[\\w -]+", Pattern.UNICODE_CHARACTER_CLASS);
+	private static final Pattern RESERVED_NAME_PATTERN = Pattern.compile("(CON|PRN|AUX|NUL|COM[1-9]|LPT[1-9])", Pattern.CASE_INSENSITIVE);
 
 	public TextField textField;
 	private final Stage window;
@@ -71,7 +73,12 @@ public class CreateNewVaultNameController implements FxController {
 	}
 
 	public boolean isValidVaultName() {
-		return vaultName.get() != null && VALID_NAME_PATTERN.matcher(vaultName.get().trim()).matches();
+		return vaultName.get() != null && isValidVaultName(vaultName.get(), SystemUtils.IS_OS_WINDOWS);
 	}
 
+	static boolean isValidVaultName(String name, boolean isWindows) {
+		var trimmed = name.trim();
+		return VALID_NAME_PATTERN.matcher(trimmed).matches() //
+				&& !(isWindows && RESERVED_NAME_PATTERN.matcher(trimmed).matches()); // reserved device names cannot be used as folder names on Windows
+	}
 }

@@ -66,9 +66,9 @@ class Server implements IpcCommunicator {
 					return; // serverSocketChannel closed or listener interrupted
 				} catch (EOFException | ClosedChannelException e) {
 					// continue with next connected client
-				} catch (IOException e) {
+				} catch (IOException | RuntimeException e) { // a malformed message or a failing listener must not end the server loop
 					errorCount++;
-					LOG.error("Failed to read IPC message", e);
+					LOG.error("Failed to handle IPC message", e);
 					if(errorCount > 100) { //apparently something is broken, prevent log spam
 						LOG.info("Closing server socket due to too many failed requests.");
 						return;
