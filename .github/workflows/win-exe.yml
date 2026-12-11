@@ -137,24 +137,26 @@ jobs:
           Expand-Archive -Path openjfx-jmods.zip -DestinationPath openjfx-jmods
           Get-ChildItem -Path openjfx-jmods -Recurse -Filter "*.jmod" | ForEach-Object { Move-Item -Path $_ -Destination $_.Directory.Parent}
         shell: pwsh
+      # Maven runs via mvnw.cmd: Git Bash on the runner lacks unzip, so the bash mvnw falls back to the .tar.gz distribution, which fails the SHA-256 check of the .zip
       - name: Ensure major jfx version in pom and in jmods is the same
         if: matrix.arch == 'x64'
         run: |
-          JMOD_VERSION_AMD64=$(jmod describe openjfx-jmods/javafx.base.jmod | head -1)
-          JMOD_VERSION_AMD64=${JMOD_VERSION_AMD64#*@}
-          JMOD_VERSION_AMD64=${JMOD_VERSION_AMD64%%.*}
-          POM_JFX_VERSION=$(./mvnw help:evaluate "-Dexpression=javafx.version" -q -DforceStdout)
-          POM_JFX_VERSION=${POM_JFX_VERSION#*@}
-          POM_JFX_VERSION=${POM_JFX_VERSION%%.*}
+          $jmodVersionAmd64 = jmod describe openjfx-jmods/javafx.base.jmod | Select-Object -First 1
+          $jmodVersionAmd64 = $jmodVersionAmd64 -replace '^[^@]*@', '' -replace '\..*$', ''
+          $pomJfxVersion = ./mvnw.cmd help:evaluate "-Dexpression=javafx.version" -q -DforceStdout
+          $pomJfxVersion = $pomJfxVersion -replace '^[^@]*@', '' -replace '\..*$', ''
 
-          if [ $POM_JFX_VERSION -ne $JMOD_VERSION_AMD64 ]; then
-            >&2 echo "Major JavaFX version in pom.xml (${POM_JFX_VERSION}) != amd64 jmod version (${JMOD_VERSION_AMD64})"
+          if ($pomJfxVersion -ne $jmodVersionAmd64) {
+            Write-Error "Major JavaFX version in pom.xml (${pomJfxVersion}) != amd64 jmod version (${jmodVersionAmd64})"
             exit 1
-          fi
+          }
+        shell: pwsh
       - name: Set version
-        run: ./mvnw versions:set -DnewVersion="${VERSION_NUM}${VERSION_SUFFIX}"
+        run: ./mvnw.cmd versions:set "-DnewVersion=${env:VERSION_NUM}${env:VERSION_SUFFIX}"
+        shell: pwsh
       - name: Run maven
-        run: ./mvnw -B clean package -Pwin -DskipTests
+        run: ./mvnw.cmd -B clean package -Pwin -DskipTests
+        shell: pwsh
       - name: Patch target dir
         run: |
           cp LICENSE.txt target
