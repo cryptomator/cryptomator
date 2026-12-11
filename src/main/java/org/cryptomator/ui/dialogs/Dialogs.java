@@ -81,6 +81,16 @@ public class Dialogs {
 				.setOkAction(Stage::close);
 	}
 
+	public SimpleDialog.Builder prepareCloudFileUnavailable(Stage window, String titleKey, String... titleArgs) {
+		return createDialogBuilder().setOwner(window) //
+				.setTitleKey(titleKey, titleArgs) //
+				.setMessageKey("unlock.error.cloudFileUnavailable.message") //
+				.setDescriptionKey("unlock.error.cloudFileUnavailable.description") //
+				.setIcon(FontAwesome5Icon.EXCLAMATION) //
+				.setOkButtonKey(BUTTON_KEY_CLOSE) //
+				.setOkAction(Stage::close);
+	}
+
 	public SimpleDialog.Builder prepareRecoveryVaultAdded(Stage window, String displayName) {
 		return createDialogBuilder().setOwner(window) //
 				.setTitleKey("recover.existing.title") //

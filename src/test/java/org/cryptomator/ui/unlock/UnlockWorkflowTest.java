@@ -1,10 +1,14 @@
 package org.cryptomator.ui.unlock;
 
 import dagger.Lazy;
+import org.cryptomator.common.cloud.FakeCloudFiles;
+import org.cryptomator.common.cloud.PlaceholderDetector;
+import org.cryptomator.common.cloud.UnsupportedCloudFiles;
 import org.cryptomator.common.mount.FSKitExtensionSwitchedOffException;
 import org.cryptomator.common.settings.VaultSettings;
 import org.cryptomator.common.settings.WhenUnlocked;
 import org.cryptomator.common.vaults.Vault;
+import org.cryptomator.common.vaults.VaultConfigCache;
 import org.cryptomator.integrations.mount.MountFailedException;
 import org.cryptomator.ui.common.VaultService;
 import org.cryptomator.ui.dialogs.Dialogs;
@@ -23,6 +27,8 @@ import javafx.application.Platform;
 import javafx.beans.property.SimpleObjectProperty;
 import javafx.stage.Stage;
 import java.io.IOException;
+import java.nio.file.FileSystemException;
+import java.nio.file.Path;
 import java.nio.file.ReadOnlyFileSystemException;
 import java.util.function.Consumer;
 
@@ -38,22 +44,31 @@ class UnlockWorkflowTest {
 	private final Stage owner = Mockito.mock(Stage.class);
 	private final SimpleDialog.Builder dialogBuilder = Mockito.mock(SimpleDialog.Builder.class);
 	private final SimpleDialog dialog = Mockito.mock(SimpleDialog.class);
+	private final VaultConfigCache vaultConfigCache = Mockito.mock(VaultConfigCache.class);
 	private final VaultSettings vaultSettings = VaultSettings.withRandomId();
 	private MockedStatic<Platform> platform;
 	private UnlockWorkflow workflow;
 
 	@BeforeEach
-	public void setup() {
+	public void setup() throws IOException {
 		platform = Mockito.mockStatic(Platform.class);
 		vaultSettings.actionAfterUnlock.set(WhenUnlocked.REVEAL);
 		Mockito.when(vault.getVaultSettings()).thenReturn(vaultSettings);
+		Mockito.when(vault.getPath()).thenReturn(Path.of("vault"));
+		Mockito.when(vault.getVaultConfigCache()).thenReturn(vaultConfigCache);
+		Mockito.when(vaultConfigCache.get()).thenThrow(new IOException("no config"));
 		Mockito.when(dialogBuilder.build()).thenReturn(dialog);
 		workflow = createWorkflow(owner);
 	}
 
 	@SuppressWarnings("unchecked")
 	private UnlockWorkflow createWorkflow(Stage unlockOwner) {
-		return new UnlockWorkflow(mainWindow, window, unlockOwner, vault, vaultService, Mockito.mock(Lazy.class), Mockito.mock(Lazy.class), Mockito.mock(Lazy.class), appWindows, keyLoadingStrategy, new SimpleObjectProperty<>(), dialogs);
+		return createWorkflow(unlockOwner, new UnsupportedCloudFiles());
+	}
+
+	@SuppressWarnings("unchecked")
+	private UnlockWorkflow createWorkflow(Stage unlockOwner, PlaceholderDetector detector) {
+		return new UnlockWorkflow(mainWindow, window, unlockOwner, vault, vaultService, Mockito.mock(Lazy.class), Mockito.mock(Lazy.class), Mockito.mock(Lazy.class), appWindows, keyLoadingStrategy, new SimpleObjectProperty<>(), dialogs, detector);
 	}
 
 	@AfterEach
@@ -163,6 +178,26 @@ class UnlockWorkflowTest {
 		Mockito.verify(appWindows).startUnlockWorkflow(vault, owner);
 	}
 
+	@Test
+	public void testFailedReadOfOnlineOnlyConfigShowsCloudDialog() throws Exception {
+		var config = Path.of("vault", "vault.cryptomator");
+		var cloud = new FakeCloudFiles();
+		cloud.setAttributes(config, FakeCloudFiles.OFFLINE);
+		workflow = createWorkflow(owner, cloud);
+		Mockito.when(dialogs.prepareCloudFileUnavailable(Mockito.any(), Mockito.any(), Mockito.any())).thenReturn(dialogBuilder);
+		runFailingWith(new FileSystemException(config.toString()));
+		Mockito.verify(window).close();
+		Mockito.verify(dialog).showAndWait();
+		Mockito.verify(appWindows, Mockito.never()).showErrorWindow(Mockito.any(), Mockito.any(), Mockito.any());
+	}
+
+	@Test
+	public void testFailedReadWithoutPlaceholderSupportKeepsGenericError() throws Exception {
+		var config = Path.of("vault", "vault.cryptomator");
+		runFailingWith(new FileSystemException(config.toString()));
+		Mockito.verify(appWindows).showErrorWindow(Mockito.any(), Mockito.any(), Mockito.any());
+		Mockito.verify(dialogs, Mockito.never()).prepareCloudFileUnavailable(Mockito.any(), Mockito.any(), Mockito.any());
+	}
 	private void runFailingWith(Exception exception) throws Exception {
 		platform.when(Platform::isFxApplicationThread).thenReturn(true);
 		platform.when(() -> Platform.runLater(Mockito.any())).thenAnswer(invocation -> {

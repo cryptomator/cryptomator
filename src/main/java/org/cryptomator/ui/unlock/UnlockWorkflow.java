@@ -2,6 +2,9 @@ package org.cryptomator.ui.unlock;
 
 import dagger.Lazy;
 import org.cryptomator.common.UnsupportedScryptParametersException;
+import org.cryptomator.common.cloud.CloudErrorClassifier;
+import org.cryptomator.common.cloud.PlaceholderDetector;
+import org.cryptomator.common.cloud.UnlockFailureKind;
 import org.cryptomator.common.mount.ConflictingMountServiceException;
 import org.cryptomator.common.mount.FSKitExtensionSwitchedOffException;
 import org.cryptomator.common.mount.IllegalMountPointException;
@@ -30,6 +33,7 @@ import javafx.scene.Scene;
 import javafx.stage.Screen;
 import javafx.stage.Stage;
 import java.io.IOException;
+import java.net.URI;
 import java.nio.file.ReadOnlyFileSystemException;
 
 /**
@@ -54,6 +58,8 @@ public class UnlockWorkflow extends Task<Void> {
 	private final KeyLoadingStrategy keyLoadingStrategy;
 	private final ObjectProperty<IllegalMountPointException> illegalMountPointException;
 	private final Dialogs dialogs;
+	private final PlaceholderDetector placeholderDetector;
+	private volatile boolean cloudFileUnavailable;
 
 	@Inject
 	UnlockWorkflow(@PrimaryStage Stage mainWindow, //
@@ -67,7 +73,8 @@ public class UnlockWorkflow extends Task<Void> {
 				   FxApplicationWindows appWindows, //
 				   @UnlockWindow KeyLoadingStrategy keyLoadingStrategy, //
 				   @UnlockWindow ObjectProperty<IllegalMountPointException> illegalMountPointException, //
-				   Dialogs dialogs) {
+				   Dialogs dialogs, //
+				   PlaceholderDetector placeholderDetector) {
 		this.mainWindow = mainWindow;
 		this.window = window;
 		this.owner = owner;
@@ -80,6 +87,7 @@ public class UnlockWorkflow extends Task<Void> {
 		this.keyLoadingStrategy = keyLoadingStrategy;
 		this.illegalMountPointException = illegalMountPointException;
 		this.dialogs = dialogs;
+		this.placeholderDetector = placeholderDetector;
 	}
 
 	@Override
@@ -91,8 +99,10 @@ public class UnlockWorkflow extends Task<Void> {
 			cancel(false); // set Tasks state to cancelled
 			return null;
 		} catch (IOException | RuntimeException | MountFailedException e) {
+			cloudFileUnavailable = isCloudFileUnavailable(e);
 			throw e;
 		} catch (Exception e) {
+			cloudFileUnavailable = isCloudFileUnavailable(e);
 			throw new IllegalStateException("Unexpected exception type", e);
 		} finally {
 			vault.finishProcessing();
@@ -155,6 +165,18 @@ public class UnlockWorkflow extends Task<Void> {
 		}
 	}
 
+	// runs on the background thread, because it reads file attributes and the vault config
+	private boolean isCloudFileUnavailable(Throwable failure) {
+		URI keyId = null;
+		try {
+			keyId = vault.getVaultConfigCache().get().getKeyId();
+		} catch (IOException e) {
+			LOG.debug("Unable to read key id of vault config.", e);
+		}
+		var criticalFiles = CloudErrorClassifier.criticalFiles(vault.getPath(), keyId);
+		return CloudErrorClassifier.classify(failure, criticalFiles, placeholderDetector) == UnlockFailureKind.CLOUD_FILE_UNAVAILABLE;
+	}
+
 	@Override
 	protected void failed() {
 		LOG.info("Unlock of '{}' failed.", vault.getDisplayName());
@@ -165,6 +187,7 @@ public class UnlockWorkflow extends Task<Void> {
 			case ReadOnlyFileSystemException _ -> handleReadOnlyFileSystem();
 			case FSKitExtensionSwitchedOffException _ -> handleExtensionSwitchedOff();
 			case MasterkeyLoadingFailedException e when e.getCause() instanceof UnsupportedScryptParametersException uspe -> handleUnsupportedScryptParameters(uspe);
+			case Throwable _ when cloudFileUnavailable -> handleCloudFileUnavailable(throwable);
 			default -> handleGenericError(throwable);
 		}
 	}
@@ -194,6 +217,15 @@ public class UnlockWorkflow extends Task<Void> {
 	private void handleUnsupportedScryptParameters(UnsupportedScryptParametersException e) {
 		LOG.warn("Rejected masterkey file of '{}': {}", vault.getDisplayName(), e.getMessage());
 		var dialog = dialogs.prepareUnsupportedScryptParameters(mainWindow, "unlock.error.title", vault.getDisplayName()).build();
+		Platform.runLater(() -> {
+			window.close();
+			dialog.showAndWait();
+		});
+	}
+
+	private void handleCloudFileUnavailable(Throwable throwable) {
+		LOG.warn("A critical vault file is online-only and could not be read.", throwable);
+		var dialog = dialogs.prepareCloudFileUnavailable(mainWindow, "unlock.error.title", vault.getDisplayName()).build();
 		Platform.runLater(() -> {
 			window.close();
 			dialog.showAndWait();

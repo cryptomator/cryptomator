@@ -1,6 +1,7 @@
 package org.cryptomator.common.vaults;
 
 import org.cryptomator.common.Constants;
+import org.cryptomator.common.cloud.CloudErrorClassifier;
 import org.cryptomator.common.settings.VaultSettings;
 import org.cryptomator.cryptofs.VaultConfig;
 import org.cryptomator.cryptofs.VaultConfigLoadException;
@@ -58,7 +59,13 @@ public class VaultConfigCache {
 	 */
 	static VaultConfig.UnverifiedVaultConfig readConfigFromStorage(Path vaultPath) throws IOException {
 		Path configPath = vaultPath.resolve(Constants.VAULTCONFIG_FILENAME);
-		String token = Files.readString(configPath, StandardCharsets.US_ASCII);
+		String token;
+		try {
+			token = Files.readString(configPath, StandardCharsets.US_ASCII);
+		} catch (IOException e) {
+			// name the file in read errors, so that a placeholder that could not be read is recognized
+			throw CloudErrorClassifier.withFileContext(configPath, e);
+		}
 		return VaultConfig.decode(token);
 	}
 

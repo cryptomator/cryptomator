@@ -9,6 +9,10 @@
 package org.cryptomator.common.vaults;
 
 import org.apache.commons.lang3.SystemUtils;
+import org.cryptomator.common.cloud.CloudErrorClassifier;
+import org.cryptomator.common.cloud.PlaceholderDetector;
+import org.cryptomator.common.cloud.UnlockFailureKind;
+import org.cryptomator.common.cloud.UnsupportedCloudFiles;
 import org.cryptomator.common.recovery.BackupRestorer;
 import org.cryptomator.common.settings.Settings;
 import org.cryptomator.common.settings.VaultSettings;
@@ -53,6 +57,9 @@ public class VaultListManager {
 
 	private static final Logger LOG = LoggerFactory.getLogger(VaultListManager.class);
 
+	// shared with the static redetermineVaultState(Vault); replaced by the injected detector on construction
+	private static volatile PlaceholderDetector placeholderDetector = new UnsupportedCloudFiles();
+
 	private final AutoLocker autoLocker;
 	private final List<MountService> mountServices;
 	private final VaultComponent.Factory vaultComponentFactory;
@@ -65,7 +72,9 @@ public class VaultListManager {
 							List<MountService> mountServices, //
 							VaultComponent.Factory vaultComponentFactory, //
 							ResourceBundle resourceBundle, //
-							Settings settings) {
+							Settings settings, //
+							PlaceholderDetector placeholderDetector) {
+		VaultListManager.placeholderDetector = placeholderDetector;
 		this.vaultList = vaultList;
 		this.autoLocker = autoLocker;
 		this.mountServices = mountServices;
@@ -185,7 +194,7 @@ public class VaultListManager {
 			return vaultComponentFactory.create(vaultSettings, wrapper, vaultState, null).vault();
 		} catch (IOException e) {
 			LOG.warn("Failed to determine vault state for {}", vaultSettings.path.get(), e);
-			return vaultComponentFactory.create(vaultSettings, wrapper, ERROR, e).vault();
+			return vaultComponentFactory.create(vaultSettings, wrapper, stateAfterFailure(vaultSettings.path.get(), e, placeholderDetector), e).vault();
 		}
 	}
 
@@ -223,6 +232,10 @@ public class VaultListManager {
 	}
 
 	public static VaultState.Value redetermineVaultState(Vault vault) {
+		return redetermineVaultState(vault, placeholderDetector);
+	}
+
+	public static VaultState.Value redetermineVaultState(Vault vault, PlaceholderDetector detector) {
 		VaultState state = vault.stateProperty();
 		VaultState.Value previous = state.getValue();
 
@@ -242,9 +255,16 @@ public class VaultListManager {
 		} catch (IOException e) {
 			LOG.warn("Failed to (re)determine vault state for {}", vault.getPath(), e);
 			vault.setLastKnownException(e);
-			replaceUnlessChanged(state, previous, ERROR);
-			return ERROR;
+			VaultState.Value failed = stateAfterFailure(vault.getPath(), e, detector);
+			replaceUnlessChanged(state, previous, failed);
+			return failed;
 		}
+	}
+
+	// the vault stays lockable if its config could not be read while it is online-only, any other failure is an error
+	private static VaultState.Value stateAfterFailure(Path pathToVault, IOException e, PlaceholderDetector detector) {
+		var vaultConfig = List.of(pathToVault.resolve(VAULTCONFIG_FILENAME));
+		return CloudErrorClassifier.classify(e, vaultConfig, detector) == UnlockFailureKind.CLOUD_FILE_UNAVAILABLE ? LOCKED : ERROR;
 	}
 
 	// a workflow may have taken the vault into PROCESSING while its state was being determined

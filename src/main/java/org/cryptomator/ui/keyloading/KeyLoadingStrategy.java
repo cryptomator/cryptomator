@@ -55,7 +55,7 @@ public interface KeyLoadingStrategy extends MasterkeyLoader {
 	 * @return {@code true} if the given key loader scheme starts with the Masterkey File Vault scheme; {@code false} otherwise.
 	 */
 	static boolean isMasterkeyFileVault(String keyLoader) {
-		return keyLoader.startsWith(MasterkeyFileLoadingStrategy.SCHEME);
+		return keyLoader != null && keyLoader.startsWith(MasterkeyFileLoadingStrategy.SCHEME);
 	}
 
 	/**

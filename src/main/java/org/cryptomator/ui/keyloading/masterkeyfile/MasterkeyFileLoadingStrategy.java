@@ -4,6 +4,7 @@ import com.google.common.base.Preconditions;
 import org.cryptomator.common.Constants;
 import org.cryptomator.common.CryptomatorMKFValidator;
 import org.cryptomator.common.Passphrase;
+import org.cryptomator.common.cloud.CloudErrorClassifier;
 import org.cryptomator.common.keychain.KeychainManager;
 import org.cryptomator.common.vaults.Vault;
 import org.cryptomator.cryptofs.common.BackupHelper;
@@ -22,6 +23,7 @@ import javax.inject.Named;
 import javafx.application.Platform;
 import javafx.stage.Stage;
 import javafx.stage.Window;
+import java.io.ByteArrayInputStream;
 import java.io.IOException;
 import java.net.URI;
 import java.nio.file.Files;
@@ -78,7 +80,7 @@ public class MasterkeyFileLoadingStrategy implements KeyLoadingStrategy {
 			if (passphrase == null) {
 				askForPassphrase();
 			}
-			var masterkey = masterkeyFileAccess.load(filePath, passphrase, CryptomatorMKFValidator.INSTANCE);
+			var masterkey = loadMasterkeyFile(filePath);
 			// backup on successful unlock:
 			if (filePath.startsWith(vault.getPath())) {
 				try {
@@ -93,6 +95,22 @@ public class MasterkeyFileLoadingStrategy implements KeyLoadingStrategy {
 		} catch (InterruptedException e) {
 			Thread.currentThread().interrupt();
 			throw new UnlockCancelledException("Unlock interrupted", e);
+		}
+	}
+
+	private Masterkey loadMasterkeyFile(Path filePath) throws MasterkeyLoadingFailedException {
+		byte[] fileContents;
+		try {
+			fileContents = Files.readAllBytes(filePath);
+		} catch (IOException e) {
+			// name the file in read errors, so that a placeholder that could not be read is recognized
+			throw new MasterkeyLoadingFailedException("I/O error", CloudErrorClassifier.withFileContext(filePath, e));
+		}
+		// content errors (e.g. unsupported scrypt parameters, malformed content) are passed on as before, without file context
+		try (var in = new ByteArrayInputStream(fileContents)) {
+			return masterkeyFileAccess.load(in, passphrase, CryptomatorMKFValidator.INSTANCE);
+		} catch (IOException e) {
+			throw new MasterkeyLoadingFailedException("I/O error", e);
 		}
 	}
 
