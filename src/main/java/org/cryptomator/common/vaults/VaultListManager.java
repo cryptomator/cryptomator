@@ -247,7 +247,12 @@ public class VaultListManager {
 			VaultState.Value determined = determineVaultState(vault.getPath());
 
 			if (determined == LOCKED) {
-				vault.getVaultConfigCache().reloadConfig();
+				var configCache = vault.getVaultConfigCache();
+				configCache.reloadConfig();
+				// the config may have been unreadable (online-only) at startup, so the key loader was not known yet
+				if (vault.getVaultSettings().lastKnownKeyLoader.get() == null) {
+					vault.getVaultSettings().lastKnownKeyLoader.set(configCache.get().getKeyId().getScheme());
+				}
 			}
 
 			replaceUnlessChanged(state, previous, determined);
