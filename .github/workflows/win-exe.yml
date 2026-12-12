@@ -377,6 +377,7 @@ jobs:
         run: mv installer/Cryptomator-*.msi "Cryptomator-${VERSION_NUM}${VERSION_SUFFIX}-${{ matrix.arch }}.msi"
       - name: Create SBOM
         # the jlinked runtime only records JAVA_VERSION and MODULES, vendor and build come from the JDK it was linked from
+        # hashes are taken from the shipped files, after code signing changed the update helper and the jars containing DLLs
         run: |
           set -a
           . "${JAVA_HOME}/release"
@@ -384,11 +385,15 @@ jobs:
           set +a
           read -r JAVAFX_MODULE < <(jmod describe openjfx-jmods/javafx.base.jmod)
           export JAVAFX_VERSION="${JAVAFX_MODULE#*@}"
-          ARTIFACT="Cryptomator-${VERSION_NUM}${VERSION_SUFFIX}-${{ matrix.arch }}.msi"
-          jq -s --arg uuid "$(pwsh -NoProfile -Command '[guid]::NewGuid().ToString()')" --arg filename "${ARTIFACT}" -f dist/common/merge-sbom.jq \
-            target/bom.json dist/common/jlink-runtime.cdx.json dist/win/msi.cdx.json \
+          read -ra UPDATE_HELPER_SUM < <(sha512sum "appdir/update-helper/win-updater-${ARCH}.exe")
+          export UPDATE_HELPER_SHA512="${UPDATE_HELPER_SUM[0]}"
+          ARTIFACT="Cryptomator-${VERSION_NUM}${VERSION_SUFFIX}-${ARCH}.msi"
+          { sha512sum "${ARTIFACT}"; find appdir/Cryptomator/app -name '*.jar' -exec sha512sum {} +; } > shipped-files.sha512
+          jq -s --arg uuid "$(pwsh -NoProfile -Command '[guid]::NewGuid().ToString()')" --arg filename "${ARTIFACT}" --rawfile sha512sums shipped-files.sha512 \
+            -f dist/common/merge-sbom.jq target/bom.json dist/common/jlink-runtime.cdx.json dist/win/msi.cdx.json \
             > "${ARTIFACT}.cdx.json"
         env:
+          ARCH: ${{ matrix.arch }}
           OPENJFX_URL: ${{ env.OPENJFX_JMODS_AMD64 }}
           UPDATE_HELPER_HASH: ${{ matrix.update-helper-hash }}
       - name: Create detached GPG signature with key 615D449FE6E6A235
@@ -549,9 +554,14 @@ jobs:
           export WINFSP_VERSION="${BASH_REMATCH[1]}"
           [[ "${WINFSP_UNINSTALLER}" =~ /releases/download/([^/]+)/ ]]
           export WINFSP_UNINSTALLER_VERSION="${BASH_REMATCH[1]}"
+          read -ra WINFSP_MSI_SUM < <(sha512sum dist/win/bundle/resources/winfsp.msi)
+          export WINFSP_MSI_SHA512="${WINFSP_MSI_SUM[0]}"
+          read -ra WINFSP_UNINSTALLER_SUM < <(sha512sum dist/win/bundle/resources/winfsp-uninstaller.exe)
+          export WINFSP_UNINSTALLER_SHA512="${WINFSP_UNINSTALLER_SUM[0]}"
           ARTIFACT="Cryptomator-${VERSION_NUM}${VERSION_SUFFIX}-${{ matrix.executable-suffix }}.exe"
-          jq -s --arg uuid "$(pwsh -NoProfile -Command '[guid]::NewGuid().ToString()')" --arg filename "${ARTIFACT}" -f dist/common/merge-sbom.jq \
-            dist/win/bundle/resources/Cryptomator-*.msi.cdx.json dist/win/exe.cdx.json \
+          sha512sum "${ARTIFACT}" > shipped-files.sha512
+          jq -s --arg uuid "$(pwsh -NoProfile -Command '[guid]::NewGuid().ToString()')" --arg filename "${ARTIFACT}" --rawfile sha512sums shipped-files.sha512 \
+            -f dist/common/merge-sbom.jq dist/win/bundle/resources/Cryptomator-*.msi.cdx.json dist/win/exe.cdx.json \
             > "${ARTIFACT}.cdx.json"
       - name: Create detached GPG signature with key 615D449FE6E6A235
         run: |

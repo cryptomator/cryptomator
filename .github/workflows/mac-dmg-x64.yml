@@ -371,6 +371,7 @@ jobs:
         run: mv Cryptomator-*.dmg "Cryptomator-${VERSION_NUM}${VERSION_SUFFIX}-${{ matrix.output-suffix }}.dmg"
       - name: Create SBOM
         # the jlinked runtime only records JAVA_VERSION and MODULES, vendor and build come from the JDK it was linked from
+        # hashes are taken from the shipped files, after codesigning changed the jars containing native libraries
         run: |
           set -a
           . "${JAVA_HOME}/release"
@@ -383,10 +384,14 @@ jobs:
             export FSKIT_VERSION=$(jq -r '.components[] | select(.group == "org.cryptomator" and .name == "fskit-nio-adapter") | .version' target/bom.json)
             read -ra FSKIT_SUM < <(shasum -a256 target/fskit-extension.zip)
             export FSKIT_EXTENSION_SHA256="${FSKIT_SUM[0]}"
+            read -ra FSKIT_SUM < <(shasum -a512 target/fskit-extension.zip)
+            export FSKIT_EXTENSION_SHA512="${FSKIT_SUM[0]}"
             FRAGMENTS+=(dist/mac/dmg-arm64.cdx.json)
           fi
           ARTIFACT="Cryptomator-${VERSION_NUM}${VERSION_SUFFIX}-${{ matrix.output-suffix }}.dmg"
-          jq -s --arg uuid "$(uuidgen)" --arg filename "${ARTIFACT}" -f dist/common/merge-sbom.jq target/bom.json "${FRAGMENTS[@]}" \
+          { shasum -a512 "${ARTIFACT}"; find dmg/Cryptomator.app/Contents/app -name '*.jar' -exec shasum -a512 {} +; } > shipped-files.sha512
+          jq -s --arg uuid "$(uuidgen)" --arg filename "${ARTIFACT}" --rawfile sha512sums shipped-files.sha512 \
+            -f dist/common/merge-sbom.jq target/bom.json "${FRAGMENTS[@]}" \
             > "${ARTIFACT}.cdx.json"
         env:
           OPENJFX_URL: ${{ matrix.openjfx-url }}

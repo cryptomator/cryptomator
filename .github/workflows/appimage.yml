@@ -234,8 +234,9 @@ jobs:
           read -r JAVAFX_MODULE < <(jmod describe openjfx-jmods/javafx.base.jmod)
           export JAVAFX_VERSION="${JAVAFX_MODULE#*@}"
           ARTIFACT="cryptomator-${VERSION_NUM}${VERSION_SUFFIX}-${{ matrix.arch }}.AppImage"
-          jq -s --arg uuid "$(cat /proc/sys/kernel/random/uuid)" --arg filename "${ARTIFACT}" -f dist/common/merge-sbom.jq \
-            target/bom.json dist/common/jlink-runtime.cdx.json dist/linux/appimage/appimage.cdx.json \
+          { sha512sum "${ARTIFACT}"; find Cryptomator.AppDir/lib/app -name '*.jar' -exec sha512sum {} +; } > shipped-files.sha512
+          jq -s --arg uuid "$(cat /proc/sys/kernel/random/uuid)" --arg filename "${ARTIFACT}" --rawfile sha512sums shipped-files.sha512 \
+            -f dist/common/merge-sbom.jq target/bom.json dist/common/jlink-runtime.cdx.json dist/linux/appimage/appimage.cdx.json \
             > "${ARTIFACT}.cdx.json"
         env:
           OPENJFX_URL: ${{ matrix.openjfx-url }}

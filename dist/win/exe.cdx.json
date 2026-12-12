@@ -17,6 +17,10 @@
         {
           "alg": "SHA-256",
           "content": "${WINFSP_MSI_HASH}"
+        },
+        {
+          "alg": "SHA-512",
+          "content": "${WINFSP_MSI_SHA512}"
         }
       ],
       "licenses": [
@@ -73,6 +77,10 @@
         {
           "alg": "SHA-256",
           "content": "${WINFSP_UNINSTALLER_HASH}"
+        },
+        {
+          "alg": "SHA-512",
+          "content": "${WINFSP_UNINSTALLER_SHA512}"
         }
       ],
       "licenses": [

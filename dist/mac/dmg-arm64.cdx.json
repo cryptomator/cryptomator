@@ -17,12 +17,6 @@
       "version": "${FSKIT_VERSION}",
       "description": "FSKit file system extension, embedded into the app",
       "scope": "required",
-      "hashes": [
-        {
-          "alg": "SHA-256",
-          "content": "${FSKIT_EXTENSION_SHA256}"
-        }
-      ],
       "licenses": [
         {
           "license": {
@@ -31,6 +25,23 @@
         }
       ],
       "purl": "pkg:maven/org.cryptomator/fskit-nio-adapter@${FSKIT_VERSION}?classifier=appex&type=zip",
+      "externalReferences": [
+        {
+          "type": "distribution",
+          "url": "https://repo.maven.apache.org/maven2/org/cryptomator/fskit-nio-adapter/${FSKIT_VERSION}/fskit-nio-adapter-${FSKIT_VERSION}-appex.zip",
+          "comment": "zipped, the shipped extension is unpacked, adapted and code-signed in the build",
+          "hashes": [
+            {
+              "alg": "SHA-256",
+              "content": "${FSKIT_EXTENSION_SHA256}"
+            },
+            {
+              "alg": "SHA-512",
+              "content": "${FSKIT_EXTENSION_SHA512}"
+            }
+          ]
+        }
+      ],
       "properties": [
         {
           "name": "bsi:component:executable",

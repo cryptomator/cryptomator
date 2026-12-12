@@ -18,8 +18,8 @@
       "scope": "required",
       "hashes": [
         {
-          "alg": "SHA-256",
-          "content": "${UPDATE_HELPER_HASH}"
+          "alg": "SHA-512",
+          "content": "${UPDATE_HELPER_SHA512}"
         }
       ],
       "licenses": [
@@ -31,6 +31,17 @@
       ],
       "purl": "pkg:github/cryptomator/win-updater@${UPDATE_HELPER_VERSION}",
       "externalReferences": [
+        {
+          "type": "distribution",
+          "url": "https://github.com/cryptomator/win-updater/releases/download/${UPDATE_HELPER_VERSION}/win-updater-${ARCH}.exe",
+          "comment": "as released, before the Cryptomator build adds its code signature",
+          "hashes": [
+            {
+              "alg": "SHA-256",
+              "content": "${UPDATE_HELPER_HASH}"
+            }
+          ]
+        },
         {
           "type": "vcs",
           "url": "https://github.com/cryptomator/win-updater"
