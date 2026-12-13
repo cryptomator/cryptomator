@@ -8,10 +8,14 @@
  *******************************************************************************/
 package org.cryptomator.common.settings;
 
+import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 
+import java.nio.file.Path;
+
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 
 public class VaultSettingsTest {
 
@@ -26,6 +30,18 @@ public class VaultSettingsTest {
 	})
 	public void testNormalize(String test, String expected) {
 		assertEquals(expected, VaultSettings.normalizeDisplayName(test));
+	}
+
+	@Test
+	public void testMountNameHandlesRootPathWithoutNpe() {
+		var json = new VaultSettingsJson();
+		json.id = "test-id";
+		json.path = Path.of("/").toAbsolutePath().getRoot().toString();
+		json.displayName = "";
+		var settings = new VaultSettings(json);
+
+		var mountName = settings.mountName.get();
+		assertFalse(mountName.isEmpty());
 	}
 
 }
