@@ -79,7 +79,8 @@ public class VaultSettings {
 		this.mountName = StringExpression.stringExpression(Bindings.createStringBinding(() -> {
 			final String name;
 			if (displayName.isEmpty().get()) {
-				name = path.get().getFileName().toString();
+				var fileName = path.get().getFileName();
+				name = fileName != null ? fileName.toString() : path.get().toString();
 			} else {
 				name = displayName.get();
 			}
