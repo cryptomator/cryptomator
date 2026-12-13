@@ -20,6 +20,7 @@ import javax.inject.Inject;
 import javax.inject.Singleton;
 import java.io.IOException;
 import java.io.InputStream;
+import java.nio.file.AtomicMoveNotSupportedException;
 import java.nio.file.Files;
 import java.nio.file.NoSuchFileException;
 import java.nio.file.Path;
@@ -124,7 +125,11 @@ public class SettingsProvider implements Supplier<Settings> {
 			byte[] json = JSON.writerWithDefaultPrettyPrinter().writeValueAsBytes(jsonObj);
 			// DSYNC: content must be on disk before the temp file replaces the settings file
 			Files.write(tmpPath, json, StandardOpenOption.CREATE, StandardOpenOption.TRUNCATE_EXISTING, StandardOpenOption.WRITE, StandardOpenOption.DSYNC);
-			Files.move(tmpPath, settingsPath, StandardCopyOption.REPLACE_EXISTING);
+			try {
+				Files.move(tmpPath, settingsPath, StandardCopyOption.REPLACE_EXISTING, StandardCopyOption.ATOMIC_MOVE);
+			} catch (AtomicMoveNotSupportedException e) {
+				Files.move(tmpPath, settingsPath, StandardCopyOption.REPLACE_EXISTING);
+			}
 			LOG.info("Settings saved to {}", settingsPath);
 		} catch (IOException e) {
 			LOG.error("Failed to save settings.", e);
