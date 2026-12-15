@@ -57,5 +57,8 @@ jobs:
         env:
           SEM_VER_STR: ${{ steps.validate-pom-version.outputs.semVerStr }}
 
+  check-sbom:
+    uses: ./.github/workflows/check-sbom.yml
+
   check-urls:
     uses: ./.github/workflows/check-urls.yml

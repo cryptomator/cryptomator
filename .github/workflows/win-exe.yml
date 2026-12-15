@@ -374,10 +374,32 @@ jobs:
           echo "value=${CMD_OUTPUT[0]}" >> $GITHUB_OUTPUT
       - name: Add possible alpha/beta tags and architecture to installer name
         run: mv installer/Cryptomator-*.msi "Cryptomator-${VERSION_NUM}${VERSION_SUFFIX}-${{ matrix.arch }}.msi"
+      - name: Create SBOM
+        # the jlinked runtime only records JAVA_VERSION and MODULES, vendor and build come from the JDK it was linked from
+        # hashes are taken from the shipped files, after code signing changed the update helper and the jars containing DLLs
+        run: |
+          set -a
+          . "${JAVA_HOME}/release"
+          . runtime/release
+          set +a
+          read -r JAVAFX_MODULE < <(jmod describe openjfx-jmods/javafx.base.jmod)
+          export JAVAFX_VERSION="${JAVAFX_MODULE#*@}"
+          read -ra UPDATE_HELPER_SUM < <(sha512sum "appdir/update-helper/win-updater-${ARCH}.exe")
+          export UPDATE_HELPER_SHA512="${UPDATE_HELPER_SUM[0]}"
+          ARTIFACT="Cryptomator-${VERSION_NUM}${VERSION_SUFFIX}-${ARCH}.msi"
+          { sha512sum "${ARTIFACT}"; find appdir/Cryptomator/app -name '*.jar' -exec sha512sum {} +; } > shipped-files.sha512
+          jq -s --arg uuid "$(pwsh -NoProfile -Command '[guid]::NewGuid().ToString()')" --arg filename "${ARTIFACT}" --rawfile sha512sums shipped-files.sha512 \
+            -f dist/common/merge-sbom.jq target/bom.json dist/common/jlink-runtime.cdx.json dist/win/msi.cdx.json \
+            > "${ARTIFACT}.cdx.json"
+        env:
+          ARCH: ${{ matrix.arch }}
+          OPENJFX_URL: ${{ env.OPENJFX_JMODS_AMD64 }}
+          UPDATE_HELPER_HASH: ${{ matrix.update-helper-hash }}
       - name: Create detached GPG signature with key 615D449FE6E6A235
         run: |
           echo "${GPG_PRIVATE_KEY}" | gpg --batch --quiet --import
           echo "${GPG_PASSPHRASE}" | gpg --batch --quiet --passphrase-fd 0 --pinentry-mode loopback -u 615D449FE6E6A235 --detach-sign -a Cryptomator-*.msi
+          echo "${GPG_PASSPHRASE}" | gpg --batch --quiet --passphrase-fd 0 --pinentry-mode loopback -u 615D449FE6E6A235 --detach-sign -a Cryptomator-*.msi.cdx.json
         env:
           GPG_PRIVATE_KEY: ${{ secrets.RELEASES_GPG_PRIVATE_KEY }}
           GPG_PASSPHRASE: ${{ secrets.RELEASES_GPG_PASSPHRASE }}
@@ -387,6 +409,7 @@ jobs:
           name: msi-${{ matrix.arch }}
           path: |
             Cryptomator-*.msi
+            Cryptomator-*.msi.cdx.json
             Cryptomator-*.asc
           if-no-files-found: error
 
@@ -523,10 +546,27 @@ jobs:
           echo "value=${CMD_OUTPUT[0]}" >> $GITHUB_OUTPUT
       - name: Add possible alpha/beta tags to installer name
         run: mv installer/Cryptomator-Installer.exe "Cryptomator-${VERSION_NUM}${VERSION_SUFFIX}-${{ matrix.executable-suffix }}.exe"
+      - name: Create SBOM
+        # extends the SBOM of the bundled msi, which was downloaded with it
+        run: |
+          [[ "${WINFSP_MSI}" =~ winfsp-([0-9.]+)\.msi$ ]]
+          export WINFSP_VERSION="${BASH_REMATCH[1]}"
+          [[ "${WINFSP_UNINSTALLER}" =~ /releases/download/([^/]+)/ ]]
+          export WINFSP_UNINSTALLER_VERSION="${BASH_REMATCH[1]}"
+          read -ra WINFSP_MSI_SUM < <(sha512sum dist/win/bundle/resources/winfsp.msi)
+          export WINFSP_MSI_SHA512="${WINFSP_MSI_SUM[0]}"
+          read -ra WINFSP_UNINSTALLER_SUM < <(sha512sum dist/win/bundle/resources/winfsp-uninstaller.exe)
+          export WINFSP_UNINSTALLER_SHA512="${WINFSP_UNINSTALLER_SUM[0]}"
+          ARTIFACT="Cryptomator-${VERSION_NUM}${VERSION_SUFFIX}-${{ matrix.executable-suffix }}.exe"
+          sha512sum "${ARTIFACT}" > shipped-files.sha512
+          jq -s --arg uuid "$(pwsh -NoProfile -Command '[guid]::NewGuid().ToString()')" --arg filename "${ARTIFACT}" --rawfile sha512sums shipped-files.sha512 \
+            -f dist/common/merge-sbom.jq dist/win/bundle/resources/Cryptomator-*.msi.cdx.json dist/win/exe.cdx.json \
+            > "${ARTIFACT}.cdx.json"
       - name: Create detached GPG signature with key 615D449FE6E6A235
         run: |
           echo "${GPG_PRIVATE_KEY}" | gpg --batch --quiet --import
           echo "${GPG_PASSPHRASE}" | gpg --batch --quiet --passphrase-fd 0 --pinentry-mode loopback -u 615D449FE6E6A235 --detach-sign -a Cryptomator-*.exe
+          echo "${GPG_PASSPHRASE}" | gpg --batch --quiet --passphrase-fd 0 --pinentry-mode loopback -u 615D449FE6E6A235 --detach-sign -a Cryptomator-*.exe.cdx.json
         env:
           GPG_PRIVATE_KEY: ${{ secrets.RELEASES_GPG_PRIVATE_KEY }}
           GPG_PASSPHRASE: ${{ secrets.RELEASES_GPG_PASSPHRASE }}
@@ -536,6 +576,7 @@ jobs:
           name: exe-${{ matrix.executable-suffix }}
           path: |
             Cryptomator-*.exe
+            Cryptomator-*.exe.cdx.json
             Cryptomator-*.asc
           if-no-files-found: error
 
@@ -559,4 +600,5 @@ jobs:
           files: |
             *x64.msi
             *x64.exe
+            *.cdx.json
             *.asc
