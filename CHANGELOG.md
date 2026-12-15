@@ -19,6 +19,7 @@ Changes to prior versions can be found on the [Github release page](https://gith
 * Built-in updater on Windows. Installations managed by package managers can opt out by passing the installer property `INSTALLTYPE` (e.g. `INSTALLTYPE=winget`)
 * Warning when changes to an open file could not be saved because the file was changed elsewhere, for example through sync or on another device. It appears as a notification and in the event view ([cryptomator/cryptofs#385](https://github.com/cryptomator/cryptofs/pull/385), [#4404](https://github.com/cryptomator/cryptomator/pull/4404))
 * Post-quantum hybrid key exchange for TLS 1.3: connections to servers like Cryptomator Hub are protected against "harvest now, decrypt later" attacks by future quantum computers, if the server supports it ([JEP 527](https://openjdk.org/jeps/527))
+* Software bill of materials (SBOM) in CycloneDX format for every release artifact (MSI, EXE, DMG and AppImage), published with a GPG signature next to the artifact ([#4415](https://github.com/cryptomator/cryptomator/pull/4415))
 
 ### Changed
 * macOS: The tray menu is now a native menu bar item instead of being rendered via AWT ([#4393](https://github.com/cryptomator/cryptomator/pull/4393))
