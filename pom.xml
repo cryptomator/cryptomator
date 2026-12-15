@@ -85,6 +85,7 @@
 		<jetbrains.annotations.version>26.1.0</jetbrains.annotations.version>
 		<dependency-check.version>13.0.0</dependency-check.version>
 		<jacoco.version>0.8.16</jacoco.version>
+		<cyclonedx.version>2.9.3</cyclonedx.version>
 		<license-generator.version>2.10.0</license-generator.version>
 		<mvn-compiler.version>3.16.0</mvn-compiler.version>
 		<mvn-resources.version>3.5.0</mvn-resources.version>
