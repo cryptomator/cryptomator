@@ -12,20 +12,6 @@
 		<cvssBelow>9</cvssBelow>
 	</suppress>
 
-	<!-- Jetty false positives below -->
-	<suppress>
-		<notes><![CDATA[
-		Suppress all for this javax.servlet api package:
-		There are lots of false positives, simply because its version number is way beyond the remaining
-		org.eclipse.jetty jar files. Note, that our actual Jetty version is different.
-
-		As long as we don't suppress anything in org.eclipse.jetty:jetty-server or :jetty-servlet,
-		vulnerabilities will still trigger if we actually use an outdated Jetty version.
-		]]></notes>
-		<gav>org.eclipse.jetty.toolchain:jetty-servlet-api:4.0.6</gav>
-		<cpe regex="true">.*</cpe>
-	</suppress>
-
 	<suppress>
 		<notes><![CDATA[
         Incorrectly matched CPE, see https://github.com/jeremylong/DependencyCheck/issues/4177git
@@ -63,34 +49,6 @@
 		<cve>CVE-2023-35116</cve>
 	</suppress>
 
-	<suppress>
-		<notes><![CDATA[
-		False positive for jackrabbit-webdav-2.21.15.jar. This component is not affected, see https://lists.apache.org/thread/j03b3qdhborc2jrhdc4d765d3jkh8bfw
-   ]]></notes>
-		<packageUrl regex="true">^pkg:maven/org\.apache\.jackrabbit/jackrabbit\-webdav@.*$</packageUrl>
-		<cve>CVE-2023-37895</cve>
-	</suppress>
-	<suppress>
-   		<notes><![CDATA[
-			The project does not use the HttpURI class at all, so no decoded user data is passed to it.
-			See also https://github.com/jetty/jetty.project/security/advisories/GHSA-qh8g-58pp-2wxh.
-		]]></notes>
-		<packageUrl regex="true">^pkg:maven/org\.eclipse\.jetty/jetty-(http|server|io)@.*$</packageUrl>   	
-   		<vulnerabilityName>CVE-2024-6763</vulnerabilityName>
-		<cve>CVE-2024-6763</cve>
-	</suppress>
-
-	<!-- Vulnerable, but unused class in jetty -->
-	<suppress>
-		<notes><![CDATA[
-			The project does not use the HttpURI class at all, so no decoded user data is passed to it.
-			See also https://github.com/jetty/jetty.project/security/advisories/GHSA-qh8g-58pp-2wxh.
-		]]></notes>
-		<packageUrl regex="true">^pkg:maven/org\.eclipse\.jetty/jetty-.*$</packageUrl>   	
-		<vulnerabilityName>CVE-2024-6763</vulnerabilityName>
-		<cve>CVE-2024-6763</cve>
-	</suppress>
-
 	<!-- False positives of the flatpak sandbox -->
 	<suppress>
 		<notes><![CDATA[
@@ -100,31 +58,4 @@
 		<cpe>cpe:/a:flatpak:flatpak</cpe>
 	</suppress>
 
-	<suppress>
-		<notes><![CDATA[
-		Jetty is used as a local server only.
-   ]]></notes>
-		<packageUrl regex="true">^pkg:maven/org\.eclipse\.jetty/jetty-.*$</packageUrl>
-		<vulnerabilityName>CVE-2026-2332</vulnerabilityName>
-		<cve>CVE-2026-2332</cve>
-	</suppress>
-
-	<suppress>
-		<notes><![CDATA[
-		Jetty is used as a local server only.
-   ]]></notes>
-		<packageUrl regex="true">^pkg:maven/org\.eclipse\.jetty/jetty-.*$</packageUrl>
-		<vulnerabilityName>CVE-2026-5795</vulnerabilityName>
-		<cve>CVE-2026-5795</cve>
-	</suppress>
-
-	<suppress>
-		<notes><![CDATA[
-		Jetty is used as a local server only.
-   ]]></notes>
-		<packageUrl regex="true">^pkg:maven/org\.eclipse\.jetty/jetty-.*$</packageUrl>
-		<vulnerabilityName>CVE-2025-11143</vulnerabilityName>
-		<cve>CVE-2025-11143</cve>
-	</suppress>
-	
 </suppressions>

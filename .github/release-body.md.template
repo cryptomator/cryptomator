@@ -1,8 +1,8 @@
 <!-- HEADER -->
-> [!WARN]
+> [!WARNING]
 > 🚧 DO NOT EDIT 🚧
 >
-> The [builds are still running](https://github.com/cryptomator/cryptomator/actions/workflows/create-release.yml).
+> The [builds are still running](https://github.com/cryptomator/cryptomator/actions/workflows/draft-release.yml).
 > This banner will be replaced after the builds are finished.
 <!-- /HEADER -->
 

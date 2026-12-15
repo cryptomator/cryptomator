@@ -27,7 +27,9 @@ class IpcMessageHandler implements IpcMessageListener {
 
 	@Override
 	public void revealRunningApp() {
-		launchEventQueue.add(new AppLaunchEvent(AppLaunchEvent.EventType.REVEAL_APP, Collections.emptyList()));
+		if (!launchEventQueue.offer(new AppLaunchEvent(AppLaunchEvent.EventType.REVEAL_APP, Collections.emptyList()))) {
+			LOG.warn("Could not enqueue reveal app event.");
+		}
 	}
 
 	@Override
