@@ -25,13 +25,15 @@
       ],
       "licenses": [
         {
-          "license": {
-            "name": "GPLv3 with WinFsp FLOSS exception",
-            "url": "https://github.com/winfsp/winfsp/blob/master/License.txt"
-          }
+          "expression": "GPL-3.0-only WITH AdditionRef-Skymatic-WinFsp-FLOSS-exception"
         }
       ],
       "externalReferences": [
+        {
+          "type": "license",
+          "url": "https://github.com/winfsp/winfsp/blob/master/License.txt",
+          "comment": "AdditionRef-Skymatic-WinFsp-FLOSS-exception is the FLOSS exception stated in this file"
+        },
         {
           "type": "distribution",
           "url": "${WINFSP_MSI}"
