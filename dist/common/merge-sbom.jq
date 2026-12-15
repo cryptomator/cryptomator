@@ -11,9 +11,12 @@
 # derived from the filename of the release artifact, and for jars from Maven, unless a component already has them.
 # Fragments set them for their components themselves.
 #
+# Jars from Maven without a download link get links to the jar and its sources on Maven Central.
+#
 # The SHA-512 hashes of the shipped files, i.e. of the release artifact and of all jars in it, are read from the output of
 # sha512sum (or shasum -a 512). The release artifact gets its hash, and every component whose filename appears in it gets
 # the hash of the shipped file, replacing its hashes from Maven if the file was changed after the build, e.g. by code signing.
+# The replaced hashes move to the download link, as they describe the downloaded file.
 # Shipped jars that no component describes abort the merge.
 #
 # Usage: jq -s --arg uuid <random UUID> --arg filename <filename of the release artifact> --rawfile sha512sums <sha512sum output> \
@@ -53,6 +56,23 @@ def jar_filename:
     then "\($purl.artifact)-\($purl.version)\(if $qualifiers.classifier then "-" + $qualifiers.classifier else "" end).jar"
     else null end;
 
+# artifacts on Maven Central without sources jar
+def without_sources:
+  "com.google.guava:listenablefuture:9999.0-empty-to-avoid-conflict-with-guava"; # empty jar, its classes are part of guava
+
+# jars from Maven are downloaded from Maven Central, which also hosts their sources, except for -SNAPSHOT versions
+def add_maven_links:
+  (first(.purl // "" | capture("^pkg:maven/(?<group>[^/]+)/(?<artifact>[^@]+)@(?<version>[^?#]+)")) // null) as $purl
+  | jar_filename as $file
+  | if $file == null or ($purl.version // "" | endswith("-SNAPSHOT")) or any(.externalReferences[]?; .type == "distribution") then .
+    else "https://repo.maven.apache.org/maven2/\($purl.group | gsub("\\."; "/"))/\($purl.artifact)/\($purl.version)" as $dir
+      | .externalReferences += [
+          {"type": "distribution", "url": "\($dir)/\($file)"}
+        ] + if "\($purl.group):\($purl.artifact):\($purl.version)" | IN(without_sources) then [] else [
+          {"type": "source-distribution", "url": "\($dir)/\($purl.artifact)-\($purl.version)-sources.jar"}
+        ] end
+    end;
+
 def add_jar_properties:
   jar_filename as $file
   | if $file != null and (any(.properties[]?; .name == "bsi:component:executable") | not)
@@ -64,7 +84,10 @@ def filename: first(.properties[]? | select(.name == "bsi:component:filename") |
 def set_shipped_hash($sha512):
   (filename as $file | if $file == null then null else $sha512[$file] end) as $hash
   | if $hash == null or any(.hashes[]?; .alg == "SHA-512" and .content == $hash) then .
-    else .hashes = [{"alg": "SHA-512", "content": $hash}] end;
+    else (.hashes // []) as $original
+      | .hashes = [{"alg": "SHA-512", "content": $hash}]
+      | .externalReferences = [.externalReferences[]? | if .type == "distribution" and .hashes == null and $original != [] then .hashes = $original else . end]
+    end;
 
 .[0] as $sbom
 | [.[1:][] | expand_env] as $fragments
@@ -84,7 +107,7 @@ def set_shipped_hash($sha512):
 | .metadata.component.publisher = "Skymatic GmbH"
 | .components = [.components[] | select(.["bom-ref"] | IN($dropped[]) | not)] + $added
 | .metadata.component |= (add_manufacturer | conclude_licenses | add_artifact_properties | .hashes = [{"alg": "SHA-512", "content": ($sha512[$filename] // error("no SHA-512 of \($filename) in sha512sums"))}])
-| .components |= map(add_manufacturer | conclude_licenses | add_jar_properties | set_shipped_hash($sha512))
+| .components |= map(add_manufacturer | conclude_licenses | add_jar_properties | add_maven_links | set_shipped_hash($sha512))
 | ([.components[] | filename] + [$sbom.metadata.component | jar_filename]) as $described_files
 | [$shipped[].name | select(endswith(".jar")) | select(IN($described_files[]) | not)] as $undescribed
 | if $undescribed != [] then error("shipped jars not described by the SBOM: \($undescribed | join(", "))") else . end
