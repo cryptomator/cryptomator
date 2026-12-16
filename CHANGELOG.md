@@ -32,8 +32,8 @@ Changes to prior versions can be found on the [Github release page](https://gith
   - `org.cryptomator:fuse-nio-adapter` from 7.0.0 to 7.1.0
   - `org.cryptomator:integrations-api` from 1.10.0 to 1.10.1
   - `org.cryptomator:integrations-mac` from 1.5.1 to 1.7.1
-  - `org.cryptomator:integrations-win` from 1.6.2 to 1.8.0
-  - `org.cryptomator:webdav-nio-adapter` from 3.0.3 to 4.0.0-beta1
+  - `org.cryptomator:integrations-win` from 1.6.2 to 1.9.0
+  - `org.cryptomator:webdav-nio-adapter` from 3.0.3 to 4.0.0
   - `org.cryptomator:webdav-nio-adapter-servlet` from 1.2.15 to 2.0.0
   - `ch.qos.logback:logback-core` from 1.6.5 to 1.6.8
   - `ch.qos.logback:logback-classic` from 1.6.5 to 1.6.8
