@@ -11,6 +11,8 @@ import javafx.scene.control.ToggleButton;
 import javafx.scene.layout.HBox;
 import javafx.scene.layout.StackPane;
 
+import java.util.ResourceBundle;
+
 public class NiceSecurePasswordField extends StackPane {
 
 	private static final String STYLE_CLASS = "nice-secure-password-field";
@@ -51,6 +53,7 @@ public class NiceSecurePasswordField extends StackPane {
 
 		revealPasswordButton.setContentDisplay(ContentDisplay.LEFT);
 		revealPasswordButton.setFocusTraversable(false);
+		revealPasswordButton.setAccessibleText(ResourceBundle.getBundle("i18n.strings").getString("generic.button.revealPassword"));
 		revealPasswordButton.visibleProperty().bind(passwordField.focusedProperty());
 		revealPasswordButton.managedProperty().bind(passwordField.focusedProperty());
 		revealPasswordButton.getStyleClass().add(REVEAL_BUTTON_STYLE_CLASS);

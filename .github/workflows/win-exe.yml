@@ -118,7 +118,15 @@ jobs:
           java-version: ${{ matrix.java-version }}
           java-package: ${{ matrix.java-package }}
           check-latest: true
-          cache: 'maven'
+          cache-jdk: 'true'
+      # No job builds on Windows regularly, so this one saves its own entry; build-exe restores it.
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            ~/.m2/repository
+            ~/.m2/wrapper
+          key: maven-${{ runner.os }}-${{ hashFiles('**/pom.xml', '**/maven-wrapper.properties') }}
+          restore-keys: maven-${{ runner.os }}-
       - name: Install wix and extensions
         run: |
           dotnet tool install --global wix --version ${WIX_VERSION}
@@ -137,24 +145,26 @@ jobs:
           Expand-Archive -Path openjfx-jmods.zip -DestinationPath openjfx-jmods
           Get-ChildItem -Path openjfx-jmods -Recurse -Filter "*.jmod" | ForEach-Object { Move-Item -Path $_ -Destination $_.Directory.Parent}
         shell: pwsh
+      # Maven runs via mvnw.cmd: Git Bash on the runner lacks unzip, so the bash mvnw falls back to the .tar.gz distribution, which fails the SHA-256 check of the .zip
       - name: Ensure major jfx version in pom and in jmods is the same
         if: matrix.arch == 'x64'
         run: |
-          JMOD_VERSION_AMD64=$(jmod describe openjfx-jmods/javafx.base.jmod | head -1)
-          JMOD_VERSION_AMD64=${JMOD_VERSION_AMD64#*@}
-          JMOD_VERSION_AMD64=${JMOD_VERSION_AMD64%%.*}
-          POM_JFX_VERSION=$(./mvnw help:evaluate "-Dexpression=javafx.version" -q -DforceStdout)
-          POM_JFX_VERSION=${POM_JFX_VERSION#*@}
-          POM_JFX_VERSION=${POM_JFX_VERSION%%.*}
+          $jmodVersionAmd64 = jmod describe openjfx-jmods/javafx.base.jmod | Select-Object -First 1
+          $jmodVersionAmd64 = $jmodVersionAmd64 -replace '^[^@]*@', '' -replace '\..*$', ''
+          $pomJfxVersion = ./mvnw.cmd help:evaluate "-Dexpression=javafx.version" -q -DforceStdout
+          $pomJfxVersion = $pomJfxVersion -replace '^[^@]*@', '' -replace '\..*$', ''
 
-          if [ $POM_JFX_VERSION -ne $JMOD_VERSION_AMD64 ]; then
-            >&2 echo "Major JavaFX version in pom.xml (${POM_JFX_VERSION}) != amd64 jmod version (${JMOD_VERSION_AMD64})"
+          if ($pomJfxVersion -ne $jmodVersionAmd64) {
+            Write-Error "Major JavaFX version in pom.xml (${pomJfxVersion}) != amd64 jmod version (${jmodVersionAmd64})"
             exit 1
-          fi
+          }
+        shell: pwsh
       - name: Set version
-        run: ./mvnw versions:set -DnewVersion="${VERSION_NUM}${VERSION_SUFFIX}"
+        run: ./mvnw.cmd versions:set "-DnewVersion=${env:VERSION_NUM}${env:VERSION_SUFFIX}"
+        shell: pwsh
       - name: Run maven
-        run: ./mvnw -B clean package -Pwin -DskipTests
+        run: ./mvnw.cmd -B clean package -Pwin -DskipTests
+        shell: pwsh
       - name: Patch target dir
         run: |
           cp LICENSE.txt target
@@ -372,10 +382,32 @@ jobs:
           echo "value=${CMD_OUTPUT[0]}" >> $GITHUB_OUTPUT
       - name: Add possible alpha/beta tags and architecture to installer name
         run: mv installer/Cryptomator-*.msi "Cryptomator-${VERSION_NUM}${VERSION_SUFFIX}-${{ matrix.arch }}.msi"
+      - name: Create SBOM
+        # the jlinked runtime only records JAVA_VERSION and MODULES, vendor and build come from the JDK it was linked from
+        # hashes are taken from the shipped files, after code signing changed the update helper and the jars containing DLLs
+        run: |
+          set -a
+          . "${JAVA_HOME}/release"
+          . runtime/release
+          set +a
+          read -r JAVAFX_MODULE < <(jmod describe openjfx-jmods/javafx.base.jmod)
+          export JAVAFX_VERSION="${JAVAFX_MODULE#*@}"
+          read -ra UPDATE_HELPER_SUM < <(sha512sum "appdir/update-helper/win-updater-${ARCH}.exe")
+          export UPDATE_HELPER_SHA512="${UPDATE_HELPER_SUM[0]}"
+          ARTIFACT="Cryptomator-${VERSION_NUM}${VERSION_SUFFIX}-${ARCH}.msi"
+          { sha512sum "${ARTIFACT}"; find appdir/Cryptomator/app -name '*.jar' -exec sha512sum {} +; } > shipped-files.sha512
+          jq -s --arg uuid "$(pwsh -NoProfile -Command '[guid]::NewGuid().ToString()')" --arg filename "${ARTIFACT}" --rawfile sha512sums shipped-files.sha512 \
+            -f dist/common/merge-sbom.jq target/bom.json dist/common/jlink-runtime.cdx.json dist/win/msi.cdx.json \
+            > "${ARTIFACT}.cdx.json"
+        env:
+          ARCH: ${{ matrix.arch }}
+          OPENJFX_URL: ${{ env.OPENJFX_JMODS_AMD64 }}
+          UPDATE_HELPER_HASH: ${{ matrix.update-helper-hash }}
       - name: Create detached GPG signature with key 615D449FE6E6A235
         run: |
           echo "${GPG_PRIVATE_KEY}" | gpg --batch --quiet --import
           echo "${GPG_PASSPHRASE}" | gpg --batch --quiet --passphrase-fd 0 --pinentry-mode loopback -u 615D449FE6E6A235 --detach-sign -a Cryptomator-*.msi
+          echo "${GPG_PASSPHRASE}" | gpg --batch --quiet --passphrase-fd 0 --pinentry-mode loopback -u 615D449FE6E6A235 --detach-sign -a Cryptomator-*.msi.cdx.json
         env:
           GPG_PRIVATE_KEY: ${{ secrets.RELEASES_GPG_PRIVATE_KEY }}
           GPG_PASSPHRASE: ${{ secrets.RELEASES_GPG_PASSPHRASE }}
@@ -385,6 +417,7 @@ jobs:
           name: msi-${{ matrix.arch }}
           path: |
             Cryptomator-*.msi
+            Cryptomator-*.msi.cdx.json
             Cryptomator-*.asc
           if-no-files-found: error
 
@@ -428,7 +461,14 @@ jobs:
           java-version: ${{ matrix.java-version }}
           java-package: ${{ matrix.java-package }}
           check-latest: true
-          cache: 'maven'
+          cache-jdk: 'true'
+      - uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            ~/.m2/repository
+            ~/.m2/wrapper
+          key: maven-${{ runner.os }}-${{ hashFiles('**/pom.xml', '**/maven-wrapper.properties') }}
+          restore-keys: maven-${{ runner.os }}-
       - name: Create license template for exe
         run: |
           (Get-Content -Raw dist/common/licenseTemplate.template.ftl) `
@@ -521,10 +561,27 @@ jobs:
           echo "value=${CMD_OUTPUT[0]}" >> $GITHUB_OUTPUT
       - name: Add possible alpha/beta tags to installer name
         run: mv installer/Cryptomator-Installer.exe "Cryptomator-${VERSION_NUM}${VERSION_SUFFIX}-${{ matrix.executable-suffix }}.exe"
+      - name: Create SBOM
+        # extends the SBOM of the bundled msi, which was downloaded with it
+        run: |
+          [[ "${WINFSP_MSI}" =~ winfsp-([0-9.]+)\.msi$ ]]
+          export WINFSP_VERSION="${BASH_REMATCH[1]}"
+          [[ "${WINFSP_UNINSTALLER}" =~ /releases/download/([^/]+)/ ]]
+          export WINFSP_UNINSTALLER_VERSION="${BASH_REMATCH[1]}"
+          read -ra WINFSP_MSI_SUM < <(sha512sum dist/win/bundle/resources/winfsp.msi)
+          export WINFSP_MSI_SHA512="${WINFSP_MSI_SUM[0]}"
+          read -ra WINFSP_UNINSTALLER_SUM < <(sha512sum dist/win/bundle/resources/winfsp-uninstaller.exe)
+          export WINFSP_UNINSTALLER_SHA512="${WINFSP_UNINSTALLER_SUM[0]}"
+          ARTIFACT="Cryptomator-${VERSION_NUM}${VERSION_SUFFIX}-${{ matrix.executable-suffix }}.exe"
+          sha512sum "${ARTIFACT}" > shipped-files.sha512
+          jq -s --arg uuid "$(pwsh -NoProfile -Command '[guid]::NewGuid().ToString()')" --arg filename "${ARTIFACT}" --rawfile sha512sums shipped-files.sha512 \
+            -f dist/common/merge-sbom.jq dist/win/bundle/resources/Cryptomator-*.msi.cdx.json dist/win/exe.cdx.json \
+            > "${ARTIFACT}.cdx.json"
       - name: Create detached GPG signature with key 615D449FE6E6A235
         run: |
           echo "${GPG_PRIVATE_KEY}" | gpg --batch --quiet --import
           echo "${GPG_PASSPHRASE}" | gpg --batch --quiet --passphrase-fd 0 --pinentry-mode loopback -u 615D449FE6E6A235 --detach-sign -a Cryptomator-*.exe
+          echo "${GPG_PASSPHRASE}" | gpg --batch --quiet --passphrase-fd 0 --pinentry-mode loopback -u 615D449FE6E6A235 --detach-sign -a Cryptomator-*.exe.cdx.json
         env:
           GPG_PRIVATE_KEY: ${{ secrets.RELEASES_GPG_PRIVATE_KEY }}
           GPG_PASSPHRASE: ${{ secrets.RELEASES_GPG_PASSPHRASE }}
@@ -534,6 +591,7 @@ jobs:
           name: exe-${{ matrix.executable-suffix }}
           path: |
             Cryptomator-*.exe
+            Cryptomator-*.exe.cdx.json
             Cryptomator-*.asc
           if-no-files-found: error
 
@@ -557,4 +615,5 @@ jobs:
           files: |
             *x64.msi
             *x64.exe
+            *.cdx.json
             *.asc

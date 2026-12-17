@@ -5,6 +5,27 @@
 	<artifactId>cryptomator</artifactId>
 	<version>1.20.0</version>
 	<name>Cryptomator Desktop App</name>
+	<description>Multi-platform transparent client-side encryption of your files in the cloud</description>
+	<url>https://cryptomator.org</url>
+
+	<licenses>
+		<license>
+			<name>GPL-3.0-or-later</name>
+			<url>https://www.gnu.org/licenses/gpl-3.0.html</url>
+			<distribution>repo</distribution>
+		</license>
+	</licenses>
+
+	<scm>
+		<connection>scm:git:git@github.com:cryptomator/cryptomator.git</connection>
+		<developerConnection>scm:git:git@github.com:cryptomator/cryptomator.git</developerConnection>
+		<url>https://github.com/cryptomator/cryptomator</url>
+	</scm>
+
+	<issueManagement>
+		<system>GitHub Issues</system>
+		<url>https://github.com/cryptomator/cryptomator/issues</url>
+	</issueManagement>
 
 	<organization>
 		<name>cryptomator.org</name>
@@ -31,15 +52,15 @@
 		<!-- cryptomator dependencies -->
 		<cryptomator.cryptofs.version>2.13.0</cryptomator.cryptofs.version>
 		<cryptomator.cryptolib.version>2.4.0</cryptomator.cryptolib.version>
-		<cryptomator.integrations.version>1.10.1</cryptomator.integrations.version>
-		<cryptomator.integrations.win.version>1.8.0</cryptomator.integrations.win.version>
-		<cryptomator.integrations.mac.version>1.7.1</cryptomator.integrations.mac.version>
+		<cryptomator.integrations.version>1.11.0</cryptomator.integrations.version>
+		<cryptomator.integrations.win.version>1.9.0</cryptomator.integrations.win.version>
+		<cryptomator.integrations.mac.version>1.8.0</cryptomator.integrations.mac.version>
 		<cryptomator.integrations.linux.version>1.8.0</cryptomator.integrations.linux.version>
 		<cryptomator.fuse.version>7.1.0</cryptomator.fuse.version>
 		<!-- on every bump, check the entitlements and provisioning profiles in dist/mac against the README of fskit-nio-adapter at that tag. Also run MounterTest on a Mac, because CI never runs its check that the adapter class Mounter matches by name still exists -->
 		<cryptomator.fskit.version>0.6.0</cryptomator.fskit.version>
 
-		<cryptomator.webdav.version>4.0.0-beta1</cryptomator.webdav.version>
+		<cryptomator.webdav.version>4.0.0</cryptomator.webdav.version>
 
 		<!-- 3rd party dependencies -->
 		<caffeine.version>3.3.1</caffeine.version>
@@ -64,6 +85,7 @@
 		<jetbrains.annotations.version>26.1.0</jetbrains.annotations.version>
 		<dependency-check.version>13.0.0</dependency-check.version>
 		<jacoco.version>0.8.16</jacoco.version>
+		<cyclonedx.version>2.9.3</cyclonedx.version>
 		<license-generator.version>2.10.0</license-generator.version>
 		<mvn-compiler.version>3.16.0</mvn-compiler.version>
 		<mvn-resources.version>3.5.0</mvn-resources.version>
@@ -329,6 +351,11 @@
 					<artifactId>exec-maven-plugin</artifactId>
 					<version>${mvn-exec.version}</version>
 				</plugin>
+				<plugin>
+					<groupId>org.cyclonedx</groupId>
+					<artifactId>cyclonedx-maven-plugin</artifactId>
+					<version>${cyclonedx.version}</version>
+				</plugin>
 			</plugins>
 		</pluginManagement>
 		<plugins>
@@ -422,6 +449,25 @@
 							<includedScopes>compile</includedScopes>
 							<excludedGroups>org\.cryptomator</excludedGroups>
 							<fileTemplate>${project.basedir}/src/main/resources/license/template.ftl</fileTemplate>
+						</configuration>
+					</execution>
+				</executions>
+			</plugin>
+			<!-- SBOM of the runtime dependencies. Platform-specific dependencies are added by the OS profiles, so every platform build creates its own SBOM -->
+			<plugin>
+				<groupId>org.cyclonedx</groupId>
+				<artifactId>cyclonedx-maven-plugin</artifactId>
+				<executions>
+					<execution>
+						<id>make-sbom</id>
+						<phase>package</phase>
+						<goals>
+							<goal>makeBom</goal>
+						</goals>
+						<configuration>
+							<projectType>application</projectType>
+							<includeProvidedScope>false</includeProvidedScope>
+							<outputFormat>json</outputFormat>
 						</configuration>
 					</execution>
 				</executions>

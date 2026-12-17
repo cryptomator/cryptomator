@@ -5,6 +5,7 @@ import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 import org.jetbrains.annotations.Nullable;
 
 import java.net.URI;
+import java.net.URISyntaxException;
 
 // needs to be accessible by JSON decoder
 @JsonIgnoreProperties(ignoreUnknown = true)
@@ -40,6 +41,31 @@ public class HubConfig {
 			assert devicesResourceUrl != null;
 			// make sure to end on "/":
 			return URI.create(devicesResourceUrl + "/..").normalize();
+		}
+	}
+
+	/**
+	 * Checks whether this config can be used to load a key from a Hub instance.
+	 *
+	 * @return <code>true</code> if all required fields are present and all URLs are parsable http(s) URLs with a host
+	 */
+	public boolean isValid() {
+		return clientId != null //
+				&& isHttpUrl(authEndpoint) && isHttpUrl(tokenEndpoint) && isHttpUrl(authSuccessUrl) && isHttpUrl(authErrorUrl) //
+				&& (apiBaseUrl != null || devicesResourceUrl != null) //
+				&& (apiBaseUrl == null || isHttpUrl(apiBaseUrl)) //
+				&& (devicesResourceUrl == null || isHttpUrl(devicesResourceUrl));
+	}
+
+	private static boolean isHttpUrl(@Nullable String url) {
+		if (url == null) {
+			return false;
+		}
+		try {
+			var uri = new URI(url);
+			return uri.getHost() != null && ("https".equalsIgnoreCase(uri.getScheme()) || "http".equalsIgnoreCase(uri.getScheme()));
+		} catch (URISyntaxException e) {
+			return false;
 		}
 	}
 

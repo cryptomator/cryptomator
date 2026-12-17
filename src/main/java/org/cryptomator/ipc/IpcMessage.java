@@ -35,6 +35,11 @@ sealed interface IpcMessage permits HandleLaunchArgsMessage, RevealRunningAppMes
 		}
 	}
 
+	/**
+	 * Upper bound for the payload size of a received message. Real messages only carry a few paths.
+	 */
+	int MAX_PAYLOAD_LENGTH = 1024 * 1024;
+
 	MessageType getMessageType();
 
 	ByteBuffer encodePayload();
@@ -48,8 +53,13 @@ sealed interface IpcMessage permits HandleLaunchArgsMessage, RevealRunningAppMes
 		int typeNo = header.getInt();
 		int length = header.getInt();
 		MessageType type = MessageType.forOrdinal(typeNo);
+		if (length < 0 || length > MAX_PAYLOAD_LENGTH) {
+			throw new IOException("Invalid IPC message length: " + length);
+		}
 		var payload = ByteBuffer.allocate(length);
-		ByteBuffers.fill(channel, payload);
+		if (ByteBuffers.fill(channel, payload) < length) {
+			throw new EOFException();
+		}
 		payload.flip();
 		return type.decodePayload(payload);
 	}

@@ -1,0 +1,104 @@
+name: Validate the SBOMs of the release artifacts
+
+on:
+  push:
+    paths:
+      - 'pom.xml'
+      - 'dist/common/merge-sbom.jq'
+      - 'dist/**/*.cdx.json'
+      - '.github/workflows/check-sbom.yml'
+  workflow_dispatch:
+  workflow_call:
+
+defaults:
+  run:
+    shell: bash
+
+env:
+  JAVA_DIST: 'temurin'
+  JAVA_VERSION: 27
+
+permissions: {}
+
+jobs:
+  check-sbom:
+    name: Validate the SBOMs of the release artifacts
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Setup Java
+        uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: ${{ env.JAVA_DIST }}
+          java-version: ${{ env.JAVA_VERSION }}
+          cache-jdk: 'true'
+      - uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            ~/.m2/repository
+            ~/.m2/wrapper
+          key: maven-${{ runner.os }}-${{ hashFiles('**/pom.xml', '**/maven-wrapper.properties') }}
+          restore-keys: maven-${{ runner.os }}-
+      - name: Install CycloneDX CLI
+        run: |
+          curl --silent --fail-with-body --proto "=https" -L "https://github.com/CycloneDX/cyclonedx-cli/releases/download/${CYCLONEDX_CLI_VERSION}/cyclonedx-linux-x64" --output "${RUNNER_TEMP}/cyclonedx"
+          echo "${CYCLONEDX_CLI_SHA256}  ${RUNNER_TEMP}/cyclonedx" | sha256sum --check
+          chmod +x "${RUNNER_TEMP}/cyclonedx"
+        env:
+          CYCLONEDX_CLI_VERSION: 'v0.33.1'
+          CYCLONEDX_CLI_SHA256: 'bfc8b2538da86fe239bc53658bbb63c1c8c510a293c1e6891aa5bea5d3c58746'
+      - name: Create SBOMs like the release workflows
+        # values that only exist in the release builds, including the hashes of the release artifacts, are replaced by placeholders
+        run: |
+          set -a
+          . "${JAVA_HOME}/release"
+          set +a
+          mkdir sbom-check
+          for PROFILE in 'win,!linux-x86_64' 'mac,!linux-x86_64' 'linux-x86_64'; do
+            ./mvnw -B org.cyclonedx:cyclonedx-maven-plugin:makeBom@make-sbom -P "${PROFILE}"
+            cp target/bom.json "sbom-check/bom-${PROFILE%%,*}.json"
+          done
+          export FSKIT_VERSION=$(jq -r '.components[] | select(.group == "org.cryptomator" and .name == "fskit-nio-adapter") | .version' sbom-check/bom-mac.json)
+          merge() { # <artifact> <sbom> <fragment>...
+            local ARTIFACT="$1"
+            shift
+            echo "${ARTIFACT_SHA512}  ${ARTIFACT}" > sbom-check/shipped-files.sha512
+            jq -s --arg uuid "$(cat /proc/sys/kernel/random/uuid)" --arg filename "${ARTIFACT}" --rawfile sha512sums sbom-check/shipped-files.sha512 \
+              -f dist/common/merge-sbom.jq "$@" > "sbom-check/${ARTIFACT}.cdx.json"
+          }
+          merge Cryptomator-x64.msi sbom-check/bom-win.json dist/common/jlink-runtime.cdx.json dist/win/msi.cdx.json
+          merge Cryptomator-x64.exe sbom-check/Cryptomator-x64.msi.cdx.json dist/win/exe.cdx.json
+          merge Cryptomator-arm64.dmg sbom-check/bom-mac.json dist/common/jlink-runtime.cdx.json dist/mac/dmg-arm64.cdx.json
+          merge Cryptomator-x64.dmg sbom-check/bom-mac.json dist/common/jlink-runtime.cdx.json
+          merge cryptomator-x86_64.AppImage sbom-check/bom-linux-x86_64.json dist/common/jlink-runtime.cdx.json dist/linux/appimage/appimage.cdx.json
+        env:
+          ARTIFACT_SHA512: 'c8fd891c887d3c17167f824f859fa7395a9d78ef744e39149816f4e3f5ce058e914ff2ded9e6c6a60b4301b804f736e0dd98d1cdead99a20a85306415974089f'
+          JAVAFX_VERSION: '0.0.0'
+          OPENJFX_URL: 'https://example.invalid/openjfx-jmods.zip'
+          ARCH: 'x64'
+          UPDATE_HELPER_VERSION: '0.0.0'
+          UPDATE_HELPER_HASH: '2f73349cfc4630255319c6c8dfc1b46a8996ace9d14d8e07563b165915918ec2'
+          UPDATE_HELPER_SHA512: 'c8fd891c887d3c17167f824f859fa7395a9d78ef744e39149816f4e3f5ce058e914ff2ded9e6c6a60b4301b804f736e0dd98d1cdead99a20a85306415974089f'
+          WIX_VERSION: '0.0.0'
+          WINFSP_VERSION: '0.0.0'
+          WINFSP_MSI: 'https://example.invalid/winfsp-0.0.0.msi'
+          WINFSP_MSI_HASH: '2f73349cfc4630255319c6c8dfc1b46a8996ace9d14d8e07563b165915918ec2'
+          WINFSP_MSI_SHA512: 'c8fd891c887d3c17167f824f859fa7395a9d78ef744e39149816f4e3f5ce058e914ff2ded9e6c6a60b4301b804f736e0dd98d1cdead99a20a85306415974089f'
+          WINFSP_UNINSTALLER_VERSION: '0.0.0'
+          WINFSP_UNINSTALLER: 'https://example.invalid/winfsp-uninstaller.exe'
+          WINFSP_UNINSTALLER_HASH: '2f73349cfc4630255319c6c8dfc1b46a8996ace9d14d8e07563b165915918ec2'
+          WINFSP_UNINSTALLER_SHA512: 'c8fd891c887d3c17167f824f859fa7395a9d78ef744e39149816f4e3f5ce058e914ff2ded9e6c6a60b4301b804f736e0dd98d1cdead99a20a85306415974089f'
+          FSKIT_EXTENSION_SHA256: '2f73349cfc4630255319c6c8dfc1b46a8996ace9d14d8e07563b165915918ec2'
+          FSKIT_EXTENSION_SHA512: 'c8fd891c887d3c17167f824f859fa7395a9d78ef744e39149816f4e3f5ce058e914ff2ded9e6c6a60b4301b804f736e0dd98d1cdead99a20a85306415974089f'
+      - name: Validate SBOMs against the CycloneDX 1.6 schema
+        run: |
+          FAILED=0
+          for SBOM in sbom-check/*.cdx.json; do
+            echo "${SBOM}:"
+            "${RUNNER_TEMP}/cyclonedx" validate --input-file "${SBOM}" --input-format json --input-version v1_6 --fail-on-errors || FAILED=1
+          done
+          exit "${FAILED}"

@@ -42,6 +42,10 @@ jobs:
     container:
       image: ghcr.io/flathub-infra/flatpak-github-actions:freedesktop-26.08@sha256:4af4be9319276c61228212d1c712c8492e8825def18db7bdd5a88af51bb78e60
       options: --privileged
+      # Keep the image's flatpak installation in a volume on the runner's disk: flatpak retires an updated runtime by renaming its directory,
+      # which fails with "Invalid cross-device link" on overlayfs without redirect_dir (kernel of GitHub's AWS-hosted runners)
+      volumes:
+        - /var/lib/flatpak
     strategy:
       fail-fast: false
       matrix:

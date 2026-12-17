@@ -11,8 +11,8 @@ if "%ACTION%"=="" set "ACTION=install"
 echo LOOPBACK_ALIAS=%LOOPBACK_ALIAS%
 echo ACTION=%ACTION%
 
-:: Change to INSTALLDIR
-cd %~dp0
+:: Change to INSTALLDIR (/d also switches the drive)
+cd /d %~dp0
 :: Execute the PowerShell script
 powershell -NoLogo -NoProfile -NonInteractive -ExecutionPolicy RemoteSigned -File .\patchWebDAV.ps1^
  -LoopbackAlias %LOOPBACK_ALIAS% -Action %ACTION%
