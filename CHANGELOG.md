@@ -18,6 +18,7 @@ Changes to prior versions can be found on the [Github release page](https://gith
 ### Added
 * Added FSKit as a volume type on Apple silicon Macs running macOS 27 or later ([#4339](https://github.com/cryptomator/cryptomator/pull/4339))
 * Built-in updater on Windows. Installations managed by package managers can opt out by passing the installer property `INSTALLTYPE` (e.g. `INSTALLTYPE=winget`)
+* macOS: The built-in updater now updates installations made with Homebrew through Homebrew ([#4436](https://github.com/cryptomator/cryptomator/pull/4436))
 * Warning when changes to an open file could not be saved because the file was changed elsewhere, for example through sync or on another device. It appears as a notification and in the event view ([cryptomator/cryptofs#385](https://github.com/cryptomator/cryptofs/pull/385), [#4404](https://github.com/cryptomator/cryptomator/pull/4404))
 * Post-quantum hybrid key exchange for TLS 1.3: connections to servers like Cryptomator Hub are protected against "harvest now, decrypt later" attacks by future quantum computers, if the server supports it ([JEP 527](https://openjdk.org/jeps/527))
 * Software bill of materials (SBOM) in CycloneDX format for every release artifact (MSI, EXE, DMG and AppImage), published with a GPG signature next to the artifact ([#4415](https://github.com/cryptomator/cryptomator/pull/4415))
@@ -31,11 +32,11 @@ Changes to prior versions can be found on the [Github release page](https://gith
 * Updated dependencies:
   - `org.cryptomator:cryptofs` from 2.11.1 to 2.13.0
   - `org.cryptomator:fuse-nio-adapter` from 7.0.0 to 7.1.0
-  - `org.cryptomator:integrations-api` from 1.10.0 to 1.10.1
-  - `org.cryptomator:integrations-mac` from 1.5.1 to 1.7.1
+  - `org.cryptomator:fskit-nio-adapter` 0.6.0 (new)
+  - `org.cryptomator:integrations-api` from 1.10.0 to 1.11.0
+  - `org.cryptomator:integrations-mac` from 1.5.1 to 1.8.0
   - `org.cryptomator:integrations-win` from 1.6.2 to 1.9.0
   - `org.cryptomator:webdav-nio-adapter` from 3.0.3 to 4.0.0
-  - `org.cryptomator:webdav-nio-adapter-servlet` from 1.2.15 to 2.0.0
   - `ch.qos.logback:logback-core` from 1.6.5 to 1.6.8
   - `ch.qos.logback:logback-classic` from 1.6.5 to 1.6.8
   - `com.nimbusds:nimbus-jose-jwt` from 10.5 to 10.11
@@ -60,11 +61,13 @@ Changes to prior versions can be found on the [Github release page](https://gith
 * Fixed restoring the vault config or masterkey from a backup following a symbolic link ([#4411](https://github.com/cryptomator/cryptomator/pull/4411))
 * Fixed a second app instance starting in rare cases although Cryptomator was already running ([#3680](https://github.com/cryptomator/cryptomator/issues/3680), [#4432](https://github.com/cryptomator/cryptomator/pull/4432))
 * Fixed a vault locking right away when the auto-lock time was cleared or set to 0 in the vault options ([#4432](https://github.com/cryptomator/cryptomator/pull/4432))
+* Fixed settings possibly getting corrupted by a system crash or power loss shortly after they were saved ([#4432](https://github.com/cryptomator/cryptomator/pull/4432))
+* Fixed the password reveal toggle having no accessible name for screen readers ([#4432](https://github.com/cryptomator/cryptomator/pull/4432))
+* Fixed button labels being cut off in dialogs such as "Remove Vault" with longer translations ([#3338](https://github.com/cryptomator/cryptomator/issues/3338), [#4387](https://github.com/cryptomator/cryptomator/pull/4387))
 * macOS: Fixed clicking a vault entry in the tray menu closing the menu instead of opening its submenu ([#1977](https://github.com/cryptomator/cryptomator/issues/1977))
 * macOS: Keep creation date when copying files into vaults using Fuse-T ([#2700](https://github.com/cryptomator/cryptomator/issues/2700))
 * Windows: Fixed possible app crash when locking a vault mounted with WinFsp ([cryptomator/jfuse#176](https://github.com/cryptomator/jfuse/issues/176))
 * Windows: Fixed Chinese text in the tray menu being shown as squares ([#4384](https://github.com/cryptomator/cryptomator/pull/4384))
-* Windows: Fixed a `reg.exe` in the working directory being run instead of the system's one when looking up OneDrive locations
 * Windows: Fixed the vault wizard accepting reserved device names such as `CON` or `NUL` as vault name ([#4432](https://github.com/cryptomator/cryptomator/pull/4432))
 * Windows: Fixed the installer silently skipping its configuration steps (WebDAV loopback alias, disabling the update check) when installing to a drive other than the system drive ([#4432](https://github.com/cryptomator/cryptomator/pull/4432))
 
