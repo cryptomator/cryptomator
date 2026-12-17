@@ -84,6 +84,9 @@
 	</content_rating>
 
 	<releases>
+		<release date="2026-12-17" version="1.20.0">
+			<url type="details">https://github.com/cryptomator/cryptomator/releases/1.20.0</url>
+		</release>
 		<release date="2026-11-18" version="1.19.7">
 			<url type="details">https://github.com/cryptomator/cryptomator/releases/1.19.7</url>
 		</release>
