@@ -142,7 +142,7 @@ jobs:
           path: |
             ~/.m2/repository
             ~/.m2/wrapper
-          key: maven-${{ runner.os }}-${{ hashFiles('**/pom.xml', '**/maven-wrapper.properties') }}
+          key: maven-${{ runner.os }}-${{ hashFiles('**/pom.xml', '**/maven-wrapper.properties') }}-${{ runner.arch }}
           restore-keys: maven-${{ runner.os }}-
       - name: Download OpenJFX jmods
         id: download-jmods
