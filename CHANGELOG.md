@@ -13,6 +13,7 @@ Changes to prior versions can be found on the [Github release page](https://gith
 * Fixed words of an entered recovery key being written to the log file and shown in the details of the error window when the recovery key was malformed ([#4373](https://github.com/cryptomator/cryptomator/pull/4373))
 * Fixed potential write of hub keys to the log file when Cryptomator Hub returned a key in an unexpected format ([#4373](https://github.com/cryptomator/cryptomator/pull/4373))
 * Fixed unlock accepted Hub vault config with other URL schemes than http(s) ([#4434](https://github.com/cryptomator/cryptomator/pull/4434))
+* Windows: Fixed system tools being started without an absolute path, so a planted executable in the working directory could run instead: `reg` for the OneDrive location presets, `explorer.exe` when revealing a drive or file, `net` and `reg` for WebDAV mounts ([0157cd7](https://github.com/cryptomator/cryptomator/commit/0157cd79146fe67796fa1c1bb9d896f5c44b941c), [cryptomator/integrations-win#183](https://github.com/cryptomator/integrations-win/pull/183), [cryptomator/webdav-nio-adapter#166](https://github.com/cryptomator/webdav-nio-adapter/pull/166), [GHSA-92ph-73xf-c2w2](https://github.com/cryptomator/cryptomator/security/advisories/GHSA-92ph-73xf-c2w2))
 
 ### Added
 * Added FSKit as a volume type on Apple silicon Macs running macOS 27 or later ([#4339](https://github.com/cryptomator/cryptomator/pull/4339))
