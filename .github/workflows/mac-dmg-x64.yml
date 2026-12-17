@@ -136,7 +136,15 @@ jobs:
           java-version: ${{ env.JAVA_VERSION }}
           architecture: ${{ matrix.architecture }}
           check-latest: true
-          cache: 'maven'
+          cache-jdk: 'true'
+      # No job builds on macOS regularly, so this one saves its own entry.
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            ~/.m2/repository
+            ~/.m2/wrapper
+          key: maven-${{ runner.os }}-${{ hashFiles('**/pom.xml', '**/maven-wrapper.properties') }}
+          restore-keys: maven-${{ runner.os }}-
       - name: Download OpenJFX jmods
         id: download-jmods
         run: |
