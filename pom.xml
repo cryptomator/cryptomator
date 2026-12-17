@@ -3,7 +3,7 @@
 	<modelVersion>4.0.0</modelVersion>
 	<groupId>org.cryptomator</groupId>
 	<artifactId>cryptomator</artifactId>
-	<version>1.20.0-SNAPSHOT</version>
+	<version>1.21.0-SNAPSHOT</version>
 	<name>Cryptomator Desktop App</name>
 	<description>Multi-platform transparent client-side encryption of your files in the cloud</description>
 	<url>https://cryptomator.org</url>
