@@ -10,6 +10,7 @@ package org.cryptomator.ui.changepassword;
 
 import com.nulabinc.zxcvbn.Zxcvbn;
 import org.cryptomator.common.Environment;
+import org.cryptomator.common.Passphrase;
 import org.cryptomator.ui.fxapp.FxApplicationScoped;
 
 import javax.inject.Inject;
@@ -42,7 +43,14 @@ public class PasswordStrengthUtil {
 			return -1;
 		} else {
 			int numCharsToRate = Math.min(PW_TRUNC_LEN, password.length());
-			return zxcvbn.measure(password.subSequence(0, numCharsToRate), SANITIZED_INPUTS).getScore();
+			var truncated = password.subSequence(0, numCharsToRate);
+			try {
+				return zxcvbn.measure(truncated, SANITIZED_INPUTS).getScore();
+			} finally {
+				if (truncated instanceof Passphrase p) {
+					p.destroy();
+				}
+			}
 		}
 	}
 

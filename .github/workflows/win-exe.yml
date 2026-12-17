@@ -31,6 +31,21 @@ on:
       sha256-exe:
         description: "SHA256 sum of the x64 exe"
         value: ${{ jobs.build-exe.outputs.sha256sum}}
+    secrets:
+      # What this workflow reads when called. Direct runs read the repository secrets of the same names.
+      AZURE_TENANT_ID:
+        required: false
+      AZURE_CLIENT_ID:
+        required: false
+      AZURE_CLIENT_SECRET:
+        required: false
+      RELEASES_GPG_PRIVATE_KEY:
+        required: false
+      RELEASES_GPG_PASSPHRASE:
+        required: false
+      CRYPTOBOT_RELEASE_TOKEN:
+        required: false
+
   workflow_dispatch:
     inputs:
       semVerNum:
@@ -63,10 +78,12 @@ env:
   VERSION_SUFFIX: ${{ inputs.semVerSuffix || ''}}
   OPENJFX_JMODS_AMD64: 'https://download2.gluonhq.com/openjfx/25.0.5/openjfx-25.0.5_windows-x64_bin-jmods.zip'
   OPENJFX_JMODS_AMD64_HASH: '41c0361e1183852a3693c5d505ed4aa914bb4190e0adc51ae4db28812a48d2ae'
-  WINFSP_MSI: 'https://github.com/winfsp/winfsp/releases/download/v2.1/winfsp-2.1.25156.msi'
-  WINFSP_MSI_HASH: '073a70e00f77423e34bed98b86e600def93393ba5822204fac57a29324db9f7a'
-  WINFSP_UNINSTALLER: 'https://github.com/cryptomator/winfsp-uninstaller/releases/latest/download/winfsp-uninstaller.exe'
+  WINFSP_MSI: 'https://github.com/winfsp/winfsp/releases/download/v2.2/winfsp-2.2.26323.msi'
+  WINFSP_MSI_HASH: '36ce01f9eedbbe6842b7fb4bedc79d7d4f71983e8aceb6877b46a07b331c7e19'
+  WINFSP_UNINSTALLER: 'https://github.com/cryptomator/winfsp-uninstaller/releases/download/1.0.0/winfsp-uninstaller.exe'
+  WINFSP_UNINSTALLER_HASH: '34464ff2ffa4e609cbf12f4491ac7e2de4a1faf8b028db1745c9d0fb17976bc9'
   WIX_VERSION: '6.0.2'
+  UPDATE_HELPER_VERSION: '0.2.0'
 
 defaults:
   run:
@@ -87,18 +104,29 @@ jobs:
           - arch: x64
             os: windows-latest
             java-dist: 'temurin'
-            java-version: '26.0.1+8'
+            java-version: '27.0.1+1.4'
             java-package: 'jdk'
+            update-helper-hash: '4fb5dcf649e25b221b4a55d59a84be216e6cda84a3afa1d0f11c592ae788c664'
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
       - name: Setup Java
-        uses: actions/setup-java@de7274f081f381c8f8158605e0321c36c376e2e6 # v6.0.1
+        uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
         with:
           distribution: ${{ matrix.java-dist }}
           java-version: ${{ matrix.java-version }}
           java-package: ${{ matrix.java-package }}
           check-latest: true
-          cache: 'maven'
+          cache-jdk: 'true'
+      # No job builds on Windows regularly, so this one saves its own entry; build-exe restores it.
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            ~/.m2/repository
+            ~/.m2/wrapper
+          key: maven-${{ runner.os }}-${{ hashFiles('**/pom.xml', '**/maven-wrapper.properties') }}
+          restore-keys: maven-${{ runner.os }}-
       - name: Install wix and extensions
         run: |
           dotnet tool install --global wix --version ${WIX_VERSION}
@@ -117,24 +145,26 @@ jobs:
           Expand-Archive -Path openjfx-jmods.zip -DestinationPath openjfx-jmods
           Get-ChildItem -Path openjfx-jmods -Recurse -Filter "*.jmod" | ForEach-Object { Move-Item -Path $_ -Destination $_.Directory.Parent}
         shell: pwsh
+      # Maven runs via mvnw.cmd: Git Bash on the runner lacks unzip, so the bash mvnw falls back to the .tar.gz distribution, which fails the SHA-256 check of the .zip
       - name: Ensure major jfx version in pom and in jmods is the same
         if: matrix.arch == 'x64'
         run: |
-          JMOD_VERSION_AMD64=$(jmod describe openjfx-jmods/javafx.base.jmod | head -1)
-          JMOD_VERSION_AMD64=${JMOD_VERSION_AMD64#*@}
-          JMOD_VERSION_AMD64=${JMOD_VERSION_AMD64%%.*}
-          POM_JFX_VERSION=$(./mvnw help:evaluate "-Dexpression=javafx.version" -q -DforceStdout)
-          POM_JFX_VERSION=${POM_JFX_VERSION#*@}
-          POM_JFX_VERSION=${POM_JFX_VERSION%%.*}
+          $jmodVersionAmd64 = jmod describe openjfx-jmods/javafx.base.jmod | Select-Object -First 1
+          $jmodVersionAmd64 = $jmodVersionAmd64 -replace '^[^@]*@', '' -replace '\..*$', ''
+          $pomJfxVersion = ./mvnw.cmd help:evaluate "-Dexpression=javafx.version" -q -DforceStdout
+          $pomJfxVersion = $pomJfxVersion -replace '^[^@]*@', '' -replace '\..*$', ''
 
-          if [ $POM_JFX_VERSION -ne $JMOD_VERSION_AMD64 ]; then
-            >&2 echo "Major JavaFX version in pom.xml (${POM_JFX_VERSION}) != amd64 jmod version (${JMOD_VERSION_AMD64})"
+          if ($pomJfxVersion -ne $jmodVersionAmd64) {
+            Write-Error "Major JavaFX version in pom.xml (${pomJfxVersion}) != amd64 jmod version (${jmodVersionAmd64})"
             exit 1
-          fi
+          }
+        shell: pwsh
       - name: Set version
-        run: ./mvnw versions:set -DnewVersion="${VERSION_NUM}${VERSION_SUFFIX}"
+        run: ./mvnw.cmd versions:set "-DnewVersion=${env:VERSION_NUM}${env:VERSION_SUFFIX}"
+        shell: pwsh
       - name: Run maven
-        run: ./mvnw -B clean package -Pwin -DskipTests
+        run: ./mvnw.cmd -B clean package -Pwin -DskipTests
+        shell: pwsh
       - name: Patch target dir
         run: |
           cp LICENSE.txt target
@@ -153,28 +183,29 @@ jobs:
           ${JAVA_HOME}/bin/jlink
           --verbose
           --output runtime
-          --module-path "${{ steps.jep-493-check.outputs.jmod_paths }}"
+          --module-path "${JMOD_PATHS}"
           --add-modules java.base,java.desktop,java.instrument,java.logging,java.naming,java.net.http,java.scripting,java.sql,java.xml,javafx.base,javafx.graphics,javafx.controls,javafx.fxml,jdk.crypto.cryptoki,jdk.crypto.ec,jdk.crypto.mscapi,jdk.unsupported,jdk.accessibility,jdk.management.jfr,java.compiler
           --strip-native-commands
           --no-header-files
           --no-man-pages
           --strip-debug
           --compress zip-0
-      - name: Remove distrusted CA certificates from runtime
-        run: ${JAVA_HOME}/bin/java dist/common/RemoveDistrustedCaCerts.java runtime/lib/security/cacerts
+        env:
+          JMOD_PATHS: ${{ steps.jep-493-check.outputs.jmod_paths }}
+      - name: Add missing UTF-8.zh font sequences to runtime
+        run: ${JAVA_HOME}/bin/java dist/win/AddChineseFontConfigSequences.java runtime
       - name: Run jpackage
         run: >
           ${JAVA_HOME}/bin/jpackage
           --verbose
           --type app-image
           --runtime-image runtime
-          --input target/libs
           --module-path target/mods
           --module org.cryptomator.desktop/org.cryptomator.launcher.Cryptomator
           --dest appdir
           --name Cryptomator
           --vendor "Skymatic GmbH"
-          --copyright "(C) 2016 - 2026 Skymatic GmbH"
+          --copyright "(C) 2016 - $(date +%Y) Skymatic GmbH"
           --app-version "${VERSION_NUM}.${REVISION_NUM}"
           --java-options "--enable-preview"
           --java-options "--enable-native-access=javafx.graphics,org.cryptomator.frontend.fuse,org.cryptomator.jfuse.win,org.cryptomator.integrations.win,org.cryptomator.desktop"
@@ -193,10 +224,15 @@ jobs:
           --java-options "-Dcryptomator.loopbackAlias=\"cryptomator-vault\""
           --java-options "-Dcryptomator.showTrayIcon=true"
           --java-options "-Dcryptomator.buildNumber=\"msi-${REVISION_NUM}\""
+          --java-options "-Dcryptomator.publishTimestamp=\"$(date -u +%Y-%m-%dT%H:%M:%SZ)\""
           --java-options "-Dcryptomator.integrationsWin.autoStartShellLinkName=\"Cryptomator\""
           --java-options "-Dcryptomator.integrationsWin.keychainPaths=\"@{appdata}/Cryptomator/keychain.json;@{userhome}/AppData/Roaming/Cryptomator/keychain.json\""
           --java-options "-Dcryptomator.integrationsWin.windowsHelloKeychainPaths=\"@{appdata}/Cryptomator/windowsHelloKeychain.json\""
           --java-options "-Dcryptomator.disableUpdateCheck=false"
+          --java-options "-Dcryptomator.updateMechanism=org.cryptomator.windows.update.InstallerUpdateMechanism"
+          --java-options "-Dcryptomator.integrationsWin.updateDurableIdentityEku=1.3.6.1.4.1.311.97.986645502.209118791.449271898.355477593"
+          --java-options "-Dcryptomator.integrationsWin.updateRootCaThumbprint=F40042E2E5F7E8EF8189FED15519AECE42C3BFA2"
+          --java-options "-Dcryptomator.integrationsWin.updateHelperName=\"Cryptomator-updater.exe\""
           --java-options "-XX:ErrorFile=C:/cryptomator/cryptomator_crash.log"
           --java-options "-Dcryptomator.hub.enableTrustOnFirstUse=true"
           --resource-dir dist/win/resources
@@ -231,6 +267,16 @@ jobs:
         run: |
           ${JAVA_HOME}/bin/jpackage --type msi --win-upgrade-uuid bda45523-42b1-4cae-9354-a45475ed4775 --app-image appdir/Cryptomator --dest /tmp/ --name Test --vendor Test --copyright "None" --app-version "1.0" --temp msi-helper
           find ./msi-helper/ -type f -name msica.dll -exec mv {} ./appdir \;
+      - name: Download update helper
+        # placed in appdir to be signed in the next step, but outside the app image (appdir/Cryptomator): it is installed by dist/win/resources/main.wxs
+        run: |
+          mkdir appdir/update-helper
+          curl --silent --fail-with-body --proto "=https" -L "https://github.com/cryptomator/win-updater/releases/download/${UPDATE_HELPER_VERSION}/win-updater-${ARCH}.exe" --output "appdir/update-helper/win-updater-${ARCH}.exe"
+          echo "${UPDATE_HELPER_HASH}  appdir/update-helper/win-updater-${ARCH}.exe" | sha256sum --check
+        env:
+          UPDATE_HELPER_VERSION: ${{ env.UPDATE_HELPER_VERSION }}
+          UPDATE_HELPER_HASH: ${{ matrix.update-helper-hash }}
+          ARCH: ${{ matrix.arch }}
       - name: Sign DLLs with Azure Trusted Signing
         if: inputs.sign || github.event_name == 'schedule'
         uses: ./.github/actions/win-sign-action
@@ -267,6 +313,15 @@ jobs:
                   jar --file="$jarFile" --update $(Resolve-Path -Relative -Path $_)
               }
           }
+      - name: Create license template for MSI
+        run: |
+          (Get-Content -Raw dist/common/licenseTemplate.template.ftl) `
+            -replace '###FONT_NAME###', 'Segoe UI' `
+            -replace '###FONT_SIZE###', '16' `
+            -replace '###WITH_WINFSP###', 'false' `
+            -replace '###COPYRIGHT_END_YEAR###', (Get-Date).Year `
+            | Set-Content -NoNewline -Encoding ascii dist/win/resources/licenseTemplate.ftl
+        shell: pwsh
       - name: Generate license for MSI
         run: >
           ./mvnw -B license:add-third-party
@@ -297,7 +352,7 @@ jobs:
           --dest installer
           --name Cryptomator
           --vendor "Skymatic GmbH"
-          --copyright "(C) 2016 - 2026 Skymatic GmbH"
+          --copyright "(C) 2016 - $(date +%Y) Skymatic GmbH"
           --app-version "${VERSION_NUM}.${REVISION_NUM}"
           --win-menu
           --win-dir-chooser
@@ -310,6 +365,7 @@ jobs:
         env:
           JP_WIXWIZARD_RESOURCES: ${{ github.workspace }}/dist/win/resources/ # requires abs path, used in resources/main.wxs
           JP_WIXHELPER_DIR: ${{ github.workspace }}\appdir\
+          JP_UPDATE_HELPER: ${{ github.workspace }}\appdir\update-helper\win-updater-${{ matrix.arch }}.exe # requires abs path, used in resources/main.wxs
       - name: Sign MSI with Azure Trusted Signing
         if: inputs.sign || github.event_name == 'schedule'
         uses: ./.github/actions/win-sign-action
@@ -326,19 +382,42 @@ jobs:
           echo "value=${CMD_OUTPUT[0]}" >> $GITHUB_OUTPUT
       - name: Add possible alpha/beta tags and architecture to installer name
         run: mv installer/Cryptomator-*.msi "Cryptomator-${VERSION_NUM}${VERSION_SUFFIX}-${{ matrix.arch }}.msi"
+      - name: Create SBOM
+        # the jlinked runtime only records JAVA_VERSION and MODULES, vendor and build come from the JDK it was linked from
+        # hashes are taken from the shipped files, after code signing changed the update helper and the jars containing DLLs
+        run: |
+          set -a
+          . "${JAVA_HOME}/release"
+          . runtime/release
+          set +a
+          read -r JAVAFX_MODULE < <(jmod describe openjfx-jmods/javafx.base.jmod)
+          export JAVAFX_VERSION="${JAVAFX_MODULE#*@}"
+          read -ra UPDATE_HELPER_SUM < <(sha512sum "appdir/update-helper/win-updater-${ARCH}.exe")
+          export UPDATE_HELPER_SHA512="${UPDATE_HELPER_SUM[0]}"
+          ARTIFACT="Cryptomator-${VERSION_NUM}${VERSION_SUFFIX}-${ARCH}.msi"
+          { sha512sum "${ARTIFACT}"; find appdir/Cryptomator/app -name '*.jar' -exec sha512sum {} +; } > shipped-files.sha512
+          jq -s --arg uuid "$(pwsh -NoProfile -Command '[guid]::NewGuid().ToString()')" --arg filename "${ARTIFACT}" --rawfile sha512sums shipped-files.sha512 \
+            -f dist/common/merge-sbom.jq target/bom.json dist/common/jlink-runtime.cdx.json dist/win/msi.cdx.json \
+            > "${ARTIFACT}.cdx.json"
+        env:
+          ARCH: ${{ matrix.arch }}
+          OPENJFX_URL: ${{ env.OPENJFX_JMODS_AMD64 }}
+          UPDATE_HELPER_HASH: ${{ matrix.update-helper-hash }}
       - name: Create detached GPG signature with key 615D449FE6E6A235
         run: |
           echo "${GPG_PRIVATE_KEY}" | gpg --batch --quiet --import
           echo "${GPG_PASSPHRASE}" | gpg --batch --quiet --passphrase-fd 0 --pinentry-mode loopback -u 615D449FE6E6A235 --detach-sign -a Cryptomator-*.msi
+          echo "${GPG_PASSPHRASE}" | gpg --batch --quiet --passphrase-fd 0 --pinentry-mode loopback -u 615D449FE6E6A235 --detach-sign -a Cryptomator-*.msi.cdx.json
         env:
           GPG_PRIVATE_KEY: ${{ secrets.RELEASES_GPG_PRIVATE_KEY }}
           GPG_PASSPHRASE: ${{ secrets.RELEASES_GPG_PASSPHRASE }}
       - name: Upload artifacts
-        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: msi-${{ matrix.arch }}
           path: |
             Cryptomator-*.msi
+            Cryptomator-*.msi.cdx.json
             Cryptomator-*.asc
           if-no-files-found: error
 
@@ -355,10 +434,12 @@ jobs:
             os: windows-latest
             executable-suffix: x64
             java-dist: 'temurin'
-            java-version: '26.0.1+8'
+            java-version: '27.0.1+1.4'
             java-package: 'jdk'
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
       - name: Install wix and extensions
         run: |
           dotnet tool install --global wix --version ${WIX_VERSION}
@@ -367,20 +448,36 @@ jobs:
         env:
           WIX_VERSION: ${{ env.WIX_VERSION }}
       - name: Download .msi
-        uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c # v8.0.1
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           name: msi-${{ matrix.arch }}
           path: dist/win/bundle/resources
       - name: Strip version info from msi file name
         run: mv dist/win/bundle/resources/Cryptomator*.msi dist/win/bundle/resources/Cryptomator.msi
       - name: Setup Java
-        uses: actions/setup-java@de7274f081f381c8f8158605e0321c36c376e2e6 # v6.0.1
+        uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
         with:
           distribution: ${{ matrix.java-dist }}
           java-version: ${{ matrix.java-version }}
           java-package: ${{ matrix.java-package }}
           check-latest: true
-          cache: 'maven'
+          cache-jdk: 'true'
+      - uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            ~/.m2/repository
+            ~/.m2/wrapper
+          key: maven-${{ runner.os }}-${{ hashFiles('**/pom.xml', '**/maven-wrapper.properties') }}
+          restore-keys: maven-${{ runner.os }}-
+      - name: Create license template for exe
+        run: |
+          (Get-Content -Raw dist/common/licenseTemplate.template.ftl) `
+            -replace '###FONT_NAME###', 'Segoe UI' `
+            -replace '###FONT_SIZE###', '16' `
+            -replace '###WITH_WINFSP###', 'true' `
+            -replace '###COPYRIGHT_END_YEAR###', (Get-Date).Year `
+            | Set-Content -NoNewline -Encoding ascii dist/win/bundle/resources/licenseTemplate.ftl
+        shell: pwsh
       - name: Generate license for exe
         run: >
           ./mvnw -B license:add-third-party
@@ -403,7 +500,13 @@ jobs:
         shell: pwsh
       - name: Download Legacy-WinFsp uninstaller
         run: |
-          curl --silent --fail-with-body --proto "=https" -L ${{ env.WINFSP_UNINSTALLER }} --output dist/win/bundle/resources/winfsp-uninstaller.exe
+          curl --silent --fail-with-body --proto "=https" -L "$env:WINFSP_UNINSTALLER" --output $env:WINFSP_UNINSTALLER_PATH
+          $computedHash = (Get-FileHash -Path "$env:WINFSP_UNINSTALLER_PATH" -Algorithm SHA256).Hash.ToLower()
+          if ($computedHash -ne "$env:WINFSP_UNINSTALLER_HASH") {
+            throw "Checksum mismatch for ${env:WINFSP_UNINSTALLER_PATH} (expected ${env:WINFSP_UNINSTALLER_HASH}, got $computedHash)."
+          }
+        env:
+          WINFSP_UNINSTALLER_PATH: 'dist/win/bundle/resources/winfsp-uninstaller.exe'
         shell: pwsh
       - name: Create Wix Burn bundle
         working-directory: dist/win
@@ -412,7 +515,7 @@ jobs:
           -define BundleName="Cryptomator"
           -define BundleVersion="${VERSION_NUM}.${REVISION_NUM}"
           -define BundleVendor="Skymatic GmbH"
-          -define BundleCopyright="(C) 2016 - 2026 Skymatic GmbH"
+          -define BundleCopyright="(C) 2016 - $(date +%Y) Skymatic GmbH"
           -define AboutUrl="https://cryptomator.org"
           -define HelpUrl="https://cryptomator.org/contact"
           -define UpdateUrl="https://cryptomator.org/downloads/"
@@ -458,19 +561,37 @@ jobs:
           echo "value=${CMD_OUTPUT[0]}" >> $GITHUB_OUTPUT
       - name: Add possible alpha/beta tags to installer name
         run: mv installer/Cryptomator-Installer.exe "Cryptomator-${VERSION_NUM}${VERSION_SUFFIX}-${{ matrix.executable-suffix }}.exe"
+      - name: Create SBOM
+        # extends the SBOM of the bundled msi, which was downloaded with it
+        run: |
+          [[ "${WINFSP_MSI}" =~ winfsp-([0-9.]+)\.msi$ ]]
+          export WINFSP_VERSION="${BASH_REMATCH[1]}"
+          [[ "${WINFSP_UNINSTALLER}" =~ /releases/download/([^/]+)/ ]]
+          export WINFSP_UNINSTALLER_VERSION="${BASH_REMATCH[1]}"
+          read -ra WINFSP_MSI_SUM < <(sha512sum dist/win/bundle/resources/winfsp.msi)
+          export WINFSP_MSI_SHA512="${WINFSP_MSI_SUM[0]}"
+          read -ra WINFSP_UNINSTALLER_SUM < <(sha512sum dist/win/bundle/resources/winfsp-uninstaller.exe)
+          export WINFSP_UNINSTALLER_SHA512="${WINFSP_UNINSTALLER_SUM[0]}"
+          ARTIFACT="Cryptomator-${VERSION_NUM}${VERSION_SUFFIX}-${{ matrix.executable-suffix }}.exe"
+          sha512sum "${ARTIFACT}" > shipped-files.sha512
+          jq -s --arg uuid "$(pwsh -NoProfile -Command '[guid]::NewGuid().ToString()')" --arg filename "${ARTIFACT}" --rawfile sha512sums shipped-files.sha512 \
+            -f dist/common/merge-sbom.jq dist/win/bundle/resources/Cryptomator-*.msi.cdx.json dist/win/exe.cdx.json \
+            > "${ARTIFACT}.cdx.json"
       - name: Create detached GPG signature with key 615D449FE6E6A235
         run: |
           echo "${GPG_PRIVATE_KEY}" | gpg --batch --quiet --import
           echo "${GPG_PASSPHRASE}" | gpg --batch --quiet --passphrase-fd 0 --pinentry-mode loopback -u 615D449FE6E6A235 --detach-sign -a Cryptomator-*.exe
+          echo "${GPG_PASSPHRASE}" | gpg --batch --quiet --passphrase-fd 0 --pinentry-mode loopback -u 615D449FE6E6A235 --detach-sign -a Cryptomator-*.exe.cdx.json
         env:
           GPG_PRIVATE_KEY: ${{ secrets.RELEASES_GPG_PRIVATE_KEY }}
           GPG_PASSPHRASE: ${{ secrets.RELEASES_GPG_PASSPHRASE }}
       - name: Upload artifacts
-        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: exe-${{ matrix.executable-suffix }}
           path: |
             Cryptomator-*.exe
+            Cryptomator-*.exe.cdx.json
             Cryptomator-*.asc
           if-no-files-found: error
 
@@ -481,12 +602,12 @@ jobs:
     needs: [ build-msi, build-exe ]
     steps:
       - name: Download installers
-        uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c # v8.0.1
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           merge-multiple: true
       - name: Publish installers on GitHub Releases
         id: publish
-        uses: softprops/action-gh-release@efb35369e0ad2afab669f228072c1b0d510eae64 # v3.0.3
+        uses: softprops/action-gh-release@8a0cd651e5b2365bd640854a3fa5dfc70e4875f3 # v3.0.4
         with:
           draft: true
           fail_on_unmatched_files: true
@@ -494,4 +615,5 @@ jobs:
           files: |
             *x64.msi
             *x64.exe
+            *.cdx.json
             *.asc

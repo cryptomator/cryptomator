@@ -6,12 +6,13 @@ on:
       - '.github/workflows/build.yml'
       - 'pom.xml'
       - 'src/**'
-  pull_request_target:
-    types: [labeled]
+  schedule:
+    # Every 6 days (days 1, 7, 13, 19, 25, 31 of the month; no gap exceeds 6 days). Restoring the Maven cache on develop keeps it from being evicted after 7 days without access.
+    - cron: '0 8 */6 * *'
 
 env:
   JAVA_DIST: 'temurin'
-  JAVA_VERSION: 26
+  JAVA_VERSION: 27
 
 defaults:
   run:
@@ -27,11 +28,21 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - uses: actions/setup-java@de7274f081f381c8f8158605e0321c36c376e2e6 # v6.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
         with:
           distribution: ${{ env.JAVA_DIST }}
           java-version: ${{ env.JAVA_VERSION }}
-          cache: 'maven'
+          cache-jdk: 'true'
+      # Replaces setup-java's Maven cache, which has no fallback after pom.xml changes; on Linux, only this job saves, so the full dependency set is cached.
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            ~/.m2/repository
+            ~/.m2/wrapper
+          key: maven-${{ runner.os }}-${{ hashFiles('**/pom.xml', '**/maven-wrapper.properties') }}
+          restore-keys: maven-${{ runner.os }}-
       - name: Cache SonarCloud packages
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:

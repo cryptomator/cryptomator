@@ -47,6 +47,7 @@ cleanup:
   - /include
   - /lib/pkgconfig
 modules:
+  # shared-modules is a git submodule. Those are pinned externally, e.g. SHARED_MODULES_COMMIT variable in https://github.com/cryptomator/cryptomator/blob/develop/.github/workflows/linux-flatpak.yml
   - shared-modules/libayatana-appindicator/libayatana-appindicator-gtk3.json
   - name: libfuse
     buildsystem: meson
@@ -61,11 +62,6 @@ modules:
       - type: archive
         url: https://github.com/libfuse/libfuse/releases/download/fuse-3.16.2/fuse-3.16.2.tar.gz
         sha256: f797055d9296b275e981f5f62d4e32e089614fc253d1ef2985851025b8a0ce87
-        x-checker-data:
-          type: anitya
-          project-id: 861
-          url-template: https://github.com/libfuse/libfuse/releases/download/fuse-$version/fuse-$version.tar.gz
-          versions: {<: '3.17.0'}
   - name: host-command-wrapper
     buildsystem: simple
     build-commands:
@@ -105,17 +101,15 @@ modules:
         --no-man-pages
         --strip-debug
         --compress=zip-0
-      - $JAVA_HOME/bin/java dist/common/RemoveDistrustedCaCerts.java runtime/lib/security/cacerts
       - $JAVA_HOME/bin/jpackage
         --type app-image
         --runtime-image runtime
-        --input target/libs
         --module-path target/mods
         --module org.cryptomator.desktop/org.cryptomator.launcher.Cryptomator
         --dest .
         --name Cryptomator
         --vendor 'Skymatic GmbH'
-        --copyright '(C) 2016 - 2026 Skymatic GmbH'
+        --copyright '(C) 2016 - $COPYRIGHT_END_YEAR Skymatic GmbH'
         --java-options '--enable-native-access=javafx.graphics,org.cryptomator.frontend.fuse,org.cryptomator.jfuse.linux.amd64,org.cryptomator.jfuse.linux.aarch64,org.purejava.appindicator'
         --java-options "--sun-misc-unsafe-memory-access=allow"
         --java-options '-Xss5m'
@@ -125,6 +119,7 @@ modules:
         --java-options '-Djava.net.useSystemProxies=true'
         --java-options "-Dcryptomator.appVersion='${VERSION}'"
         --java-options "-Dcryptomator.buildNumber='flatpak-${REVISION_NO}'"
+        --java-options "-Dcryptomator.publishTimestamp='$PUBLISH_TIMESTAMP'"
         --java-options '-Dcryptomator.ipcSocketPath='@{userhome}/.config/Cryptomator/ipc.socket''
         --java-options '-Dcryptomator.adminConfigPath='/run/host/etc/cryptomator/config.properties''
         --java-options '-Dcryptomator.logDir='@{userhome}/.local/share/Cryptomator/logs''
@@ -152,14 +147,14 @@ modules:
         dest-filename: jdk.tar.gz
         only-arches:
           - x86_64
-        url: https://github.com/adoptium/temurin26-binaries/releases/download/jdk-26.0.1%2B8/OpenJDK26U-jdk_x64_linux_hotspot_26.0.1_8.tar.gz
-        sha512: eb46cda97ffd46e2e0c1f6f977dc204d9cc969b958946287b7e7d0bfe859fd92faccb2f6ef79995421a963c6de140c436af559403e0a2cd27c90b06c20260d5c
+        url: https://github.com/adoptium/temurin27-binaries/releases/download/jdk-27.0.1.1%2B4/OpenJDK27U-jdk_x64_linux_hotspot_27.0.1.1_4.tar.gz
+        sha512: 983032e741f48989a600c1f4ae325fb6ca25c4c611d0476d088795772b71d1bec73c55ff88839a9a731bae9439fe186bc72a4a9e32ea7f86c677110366aaaf39
       - type: file
         dest-filename: jdk.tar.gz
         only-arches:
           - aarch64
-        url: https://github.com/adoptium/temurin26-binaries/releases/download/jdk-26.0.1%2B8/OpenJDK26U-jdk_aarch64_linux_hotspot_26.0.1_8.tar.gz
-        sha512: 3c31671552712a8f0df96df2eeae7e9ad5156c0e98ebd5bf4fa04c14bba58bd5e19ff567ddcdc7aa478f6f4b0a852762a09bd88d3132acb121e667cfe0397034
+        url: https://github.com/adoptium/temurin27-binaries/releases/download/jdk-27.0.1.1%2B4/OpenJDK27U-jdk_aarch64_linux_hotspot_27.0.1.1_4.tar.gz
+        sha512: f69173d3242a92e257f4ad8abadd7e6f8fe01cfdde014cef5905613a4afe7e420687ad544e61b770d11ca1efae5027dbf7d0b70d0bc6b424d79ce8f479e190c2
       - type: file
         dest-filename: openjfx.zip
         only-arches:
@@ -176,9 +171,3 @@ modules:
         dest-filename: maven.tar.gz
         url: https://repo1.maven.org/maven2/org/apache/maven/apache-maven/3.9.13/apache-maven-3.9.13-bin.tar.gz
         sha512: d9ccd44ba2991586e359c29eb86780ae8ff4ec1b88b0b8af3af074803472690cf2017782a9c4401343c62cbcd056231db9612e1e551cbd9747c21746d732c015
-        x-checker-data:
-          type: anitya
-          project-id: 1894
-          stable-only: true
-          url-template: https://repo1.maven.org/maven2/org/apache/maven/apache-maven/$version/apache-maven-$version-bin.tar.gz
-          versions: {<: '4.0'}

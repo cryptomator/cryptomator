@@ -1,0 +1,65 @@
+{
+  "bomFormat": "CycloneDX",
+  "specVersion": "1.6",
+  "version": 1,
+  "components": [
+    {
+      "type": "application",
+      "bom-ref": "fskit-extension",
+      "supplier": {
+        "name": "Skymatic GmbH"
+      },
+      "manufacturer": {
+        "url": ["https://github.com/cryptomator/fskit-nio-adapter"]
+      },
+      "group": "org.cryptomator",
+      "name": "fskit-nio-adapter",
+      "version": "${FSKIT_VERSION}",
+      "description": "FSKit file system extension, embedded into the app",
+      "scope": "required",
+      "licenses": [
+        {
+          "license": {
+            "id": "AGPL-3.0-only"
+          }
+        }
+      ],
+      "purl": "pkg:maven/org.cryptomator/fskit-nio-adapter@${FSKIT_VERSION}?classifier=appex&type=zip",
+      "externalReferences": [
+        {
+          "type": "distribution",
+          "url": "https://repo.maven.apache.org/maven2/org/cryptomator/fskit-nio-adapter/${FSKIT_VERSION}/fskit-nio-adapter-${FSKIT_VERSION}-appex.zip",
+          "comment": "zipped, the shipped extension is unpacked, adapted and code-signed in the build",
+          "hashes": [
+            {
+              "alg": "SHA-256",
+              "content": "${FSKIT_EXTENSION_SHA256}"
+            },
+            {
+              "alg": "SHA-512",
+              "content": "${FSKIT_EXTENSION_SHA512}"
+            }
+          ]
+        }
+      ],
+      "properties": [
+        {
+          "name": "bsi:component:executable",
+          "value": "executable"
+        },
+        {
+          "name": "bsi:component:archive",
+          "value": "archive"
+        },
+        {
+          "name": "bsi:component:structured",
+          "value": "structured"
+        },
+        {
+          "name": "bsi:component:filename",
+          "value": "FSKitNioExtension.appex"
+        }
+      ]
+    }
+  ]
+}
