@@ -17,6 +17,10 @@ public class MainWindowSceneFactory extends DefaultSceneFactory {
 
 	protected static final KeyCodeCombination SHORTCUT_N = new KeyCodeCombination(KeyCode.N, KeyCombination.SHORTCUT_DOWN);
 	protected static final KeyCodeCombination SHORTCUT_O = new KeyCodeCombination(KeyCode.O, KeyCombination.SHORTCUT_DOWN);
+	protected static final KeyCodeCombination SHORTCUT_COMMA = new KeyCodeCombination(KeyCode.COMMA, KeyCombination.SHORTCUT_DOWN);
+	protected static final KeyCodeCombination SHORTCUT_U = new KeyCodeCombination(KeyCode.U, KeyCombination.SHORTCUT_DOWN);
+	protected static final KeyCodeCombination SHORTCUT_L = new KeyCodeCombination(KeyCode.L, KeyCombination.SHORTCUT_DOWN);
+	protected static final KeyCodeCombination SHORTCUT_I = new KeyCodeCombination(KeyCode.I, KeyCombination.SHORTCUT_DOWN);
 
 	private final Stage window;
 	private final Lazy<VaultListController> vaultListController;
@@ -35,5 +39,9 @@ public class MainWindowSceneFactory extends DefaultSceneFactory {
 		}
 		scene.getAccelerators().put(SHORTCUT_N, vaultListController.get()::didClickAddNewVault);
 		scene.getAccelerators().put(SHORTCUT_O, vaultListController.get()::didClickAddExistingVault);
+		scene.getAccelerators().put(SHORTCUT_COMMA, vaultListController.get()::showPreferences);
+		scene.getAccelerators().put(SHORTCUT_U, vaultListController.get()::unlockSelectedVault);
+		scene.getAccelerators().put(SHORTCUT_L, vaultListController.get()::lockSelectedVault);
+		scene.getAccelerators().put(SHORTCUT_I, vaultListController.get()::showSelectedVaultOptions);
 	}
 }
