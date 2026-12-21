@@ -16,7 +16,6 @@ Changes to prior versions can be found on the [Github release page](https://gith
 
 ### Fixed
 * macOS: Fixed files in iCloud Drive failing to open or save with "Stale NFS file handle" on FSKit volumes after iCloud had removed the local copy and downloaded it again ([#4455](https://github.com/cryptomator/cryptomator/issues/4455), [cryptomator/fskit-nio-adapter#2](https://github.com/cryptomator/fskit-nio-adapter/pull/2))
-* macOS: Fixed a file on an FSKit volume staying unopenable until the vault was locked when it was opened right after a sync client had replaced it
 * macOS: Fixed changes made by sync clients directly in the vault's root staying hidden on FSKit volumes. Requires macOS 27.3 or later ([cryptomator/fskit-nio-adapter#3](https://github.com/cryptomator/fskit-nio-adapter/pull/3))
 
 
