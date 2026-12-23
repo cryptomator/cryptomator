@@ -51,9 +51,12 @@ public class VaultOptionsController implements FxController {
 			tabPane.getTabs().remove(hubTab);
 		}
 
-		vault.stateProperty().addListener(observable -> {
-			tabPane.setDisable(vault.getState().equals(VaultState.Value.UNLOCKED));
-		});
+		updateTabPaneDisabledState();
+		vault.stateProperty().addListener(observable -> updateTabPaneDisabledState());
+	}
+
+	private void updateTabPaneDisabledState() {
+		tabPane.setDisable(vault.getState().equals(VaultState.Value.UNLOCKED));
 	}
 
 	private void selectChosenTab() {

@@ -20,6 +20,8 @@ import org.cryptomator.ui.fxapp.FxApplicationWindows;
 import org.cryptomator.ui.fxapp.FxFSEventList;
 import org.cryptomator.ui.preferences.SelectedPreferencesTab;
 import org.cryptomator.ui.recoverykey.RecoveryKeyComponent;
+import org.cryptomator.ui.vaultoptions.SelectedVaultOptionsTab;
+import org.cryptomator.ui.vaultoptions.VaultOptionsComponent;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -92,6 +94,7 @@ public class VaultListController implements FxController {
 
 	private final VaultComponent.Factory vaultComponentFactory;
 	private final RecoveryKeyComponent.Factory recoveryKeyWindow;
+	private final VaultOptionsComponent.Factory vaultOptionsWindow;
 	private final List<MountService> mountServices;
 	private final ExecutorService executor;
 
@@ -116,6 +119,7 @@ public class VaultListController implements FxController {
 						Dialogs dialogs, //
 						RecoveryKeyComponent.Factory recoveryKeyWindow, //
 						VaultComponent.Factory vaultComponentFactory, //
+						VaultOptionsComponent.Factory vaultOptionsWindow, //
 						List<MountService> mountServices, //
 						FxFSEventList fxFSEventList, //
 						ExecutorService executor) {
@@ -131,6 +135,7 @@ public class VaultListController implements FxController {
 		this.dialogs = dialogs;
 		this.recoveryKeyWindow = recoveryKeyWindow;
 		this.vaultComponentFactory = vaultComponentFactory;
+		this.vaultOptionsWindow = vaultOptionsWindow;
 		this.mountServices = mountServices;
 		this.executor = executor;
 
@@ -353,6 +358,24 @@ public class VaultListController implements FxController {
 	public void showEventViewer() {
 		appWindows.showEventViewer();
 	}
+
+	public void unlockSelectedVault() {
+		Optional.ofNullable(selectedVault.get()) //
+				.filter(Vault::isLocked) //
+				.ifPresent(vault -> appWindows.startUnlockWorkflow(vault, mainWindow));
+	}
+
+	public void lockSelectedVault() {
+		Optional.ofNullable(selectedVault.get()) //
+				.filter(Vault::isUnlocked) //
+				.ifPresent(vault -> appWindows.startLockWorkflow(vault, mainWindow));
+	}
+
+	public void showSelectedVaultOptions() {
+		Optional.ofNullable(selectedVault.get()) //
+				.ifPresent(vault -> vaultOptionsWindow.create(vault).showVaultOptionsWindow(SelectedVaultOptionsTab.ANY));
+	}
+
 	// Getter and Setter
 
 	public BooleanBinding emptyVaultListProperty() {
