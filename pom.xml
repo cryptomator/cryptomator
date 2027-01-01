@@ -67,11 +67,11 @@
 		<commons-lang3.version>3.22.0</commons-lang3.version>
 		<dagger.version>2.61</dagger.version>
 		<easybind.version>2.2</easybind.version>
-		<jackson.version>2.21.9</jackson.version>
+		<jackson.version>2.21.10</jackson.version>
 		<javafx.version>25.0.5</javafx.version>
 		<jwt.version>4.6.2</jwt.version>
-		<nimbus-jose.version>10.11</nimbus-jose.version>
-		<logback.version>1.6.8</logback.version>
+		<nimbus-jose.version>10.11.1</nimbus-jose.version>
+		<logback.version>1.6.10</logback.version>
 		<slf4j.version>2.0.20</slf4j.version>
 		<tinyoauth2.version>0.8.1</tinyoauth2.version>
 		<zxcvbn.version>1.9.0</zxcvbn.version>
@@ -83,14 +83,14 @@
 
 		<!-- build-time dependencies -->
 		<jetbrains.annotations.version>26.1.0</jetbrains.annotations.version>
-		<dependency-check.version>13.0.0</dependency-check.version>
+		<dependency-check.version>13.1.0</dependency-check.version>
 		<jacoco.version>0.8.16</jacoco.version>
 		<cyclonedx.version>2.9.3</cyclonedx.version>
-		<license-generator.version>2.10.0</license-generator.version>
+		<license-generator.version>2.11.0</license-generator.version>
 		<mvn-compiler.version>3.16.0</mvn-compiler.version>
 		<mvn-resources.version>3.5.0</mvn-resources.version>
 		<mvn-dependency.version>3.11.0</mvn-dependency.version>
-		<mvn-surefire.version>3.6.1</mvn-surefire.version>
+		<mvn-surefire.version>3.7.0</mvn-surefire.version>
 		<mvn-jar.version>3.5.1</mvn-jar.version>
 		<mvn-exec.version>3.8.0</mvn-exec.version>
 
