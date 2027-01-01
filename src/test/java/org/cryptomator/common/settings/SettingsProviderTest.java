@@ -50,4 +50,19 @@ public class SettingsProviderTest {
 		Assertions.assertEquals(42428, reloaded.port.get());
 	}
 
+	@Test
+	public void testSaveNowReplacesExistingSettingsCleanly() {
+		var provider = new SettingsProvider(env, scheduler);
+		var settings = provider.get();
+		settings.port.set(42428);
+		provider.saveNow(settings);
+
+		settings.port.set(42429);
+		provider.saveNow(settings);
+
+		Assertions.assertFalse(Files.exists(settingsPath.resolveSibling("settings.json.tmp")));
+		var reloaded = new SettingsProvider(env, scheduler).get();
+		Assertions.assertEquals(42429, reloaded.port.get());
+	}
+
 }
